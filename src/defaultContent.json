@@ -1,5 +1,10 @@
 {
   "version": 1,
+  "cropTitle": "आमच्या शेतात काय पिकतं?",
+  "familyTitle": "जाधव कुटुंबाचा वंशवृक्ष",
+  "familyLabels": {},
+  "galleryTitle": "पालवीपासून तोडणीपर्यंत",
+  "galleryDescription": "नवी पालवी, वेलीवरचे घड आणि तोडणीनंतरची क्रेट्स. शेतातले खरे फोटो आणि व्हिडिओ.",
   "hero": {
     "eyebrow": "ऐश्वर्य फार्म्स · कुंभारी, महाराष्ट्र",
     "title": "आमची माती,",
@@ -25,48 +30,43 @@
       "Sahyadri Crimson"
     ]
   },
-  "cropTitle": "आमच्या शेतात काय पिकतं?",
-  "familyTitle": "जाधव कुटुंबाचा वंशवृक्ष",
-  "familyLabels": {},
   "crops": [
     {
       "id": "crop-0",
-      "english": "Grapes",
       "name": "द्राक्षं",
-      "photo": "farm/56.jpg",
+      "english": "Grapes",
       "alt": "ऐश्वर्य फार्म्सच्या वेलीवरचे हिरवे द्राक्षांचे घड",
-      "description": "सात एकरांत, वेगवेगळ्या प्लॉट्समध्ये द्राक्षांच्या वाणांची लागवड."
+      "description": "सात एकरांत, वेगवेगळ्या प्लॉट्समध्ये द्राक्षांच्या वाणांची लागवड.",
+      "photo": "farm/56.jpg"
     },
     {
       "id": "crop-1",
-      "english": "Wheat",
       "name": "गहू",
-      "photo": "crops/wheat.jpg",
+      "english": "Wheat",
       "alt": "शेतात पिकलेल्या गव्हाच्या ओंब्या",
       "description": "द्राक्षबागेसोबत घेतलं जाणारं आमचं धान्यपीक.",
+      "photo": "crops/wheat.jpg",
       "illustrative": true
     },
     {
       "id": "crop-2",
-      "english": "Tomatoes",
       "name": "टोमॅटो",
-      "photo": "crops/tomatoes.jpg",
+      "english": "Tomatoes",
       "alt": "झाडावरचे लाल आणि हिरवे टोमॅटो",
       "description": "शेतातील भाजीपाला पिकांपैकी एक.",
+      "photo": "crops/tomatoes.jpg",
       "illustrative": true
     },
     {
       "id": "crop-3",
-      "english": "Onions",
       "name": "कांदा",
-      "photo": "crops/onions.jpg",
+      "english": "Onions",
       "alt": "शेतात काढलेले लाल कांदे",
       "description": "गहू आणि टोमॅटोसह उरलेल्या क्षेत्रात घेतलं जाणारं पीक.",
+      "photo": "crops/onions.jpg",
       "illustrative": true
     }
   ],
-  "galleryTitle": "पालवीपासून तोडणीपर्यंत",
-  "galleryDescription": "नवी पालवी, वेलीवरचे घड आणि तोडणीनंतरची क्रेट्स. शेतातले खरे फोटो आणि व्हिडिओ.",
   "gallery": [
     {
       "id": "gallery-0",
@@ -606,13 +606,6 @@
           "video": false
         },
         {
-          "id": "77",
-          "src": "farm/77.jpg",
-          "thumb": "thumb/77.jpg",
-          "caption": "",
-          "video": false
-        },
-        {
           "id": "79",
           "src": "farm/79.jpg",
           "thumb": "thumb/79.jpg",
@@ -671,16 +664,18 @@
       ]
     }
   ],
+  "additionalFarms": [],
   "visit": {
     "title": "कुंभारीत भेटूया",
     "address": "Sugar Factory Road, Kumbhari, Ranwad, Maharashtra 422308",
     "description": "शेताला भेट देण्यापूर्वी किंवा पिकांच्या उपलब्धतेसाठी फोन करा.",
+    "security": "शेताच्या सुरक्षेसाठी CCTV कॅमेऱ्यांची व्यवस्था आहे.",
     "phones": [
       "072187 94501",
       "79721 22898",
       "99607 15879",
       "98229 80339"
-    ],
-    "security": "शेताच्या सुरक्षेसाठी CCTV कॅमेऱ्यांची व्यवस्था आहे."
-  }
+    ]
+  },
+  "publicationId": "f26ca803-fbbf-4b3c-8203-9be1ccadba6b"
 }
