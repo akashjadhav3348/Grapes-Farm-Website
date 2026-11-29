@@ -17,6 +17,18 @@ async function add(page,name,gender='unknown') {
 test('desktop acceptance: sign in, parents, duplicate names, details, persistent links',async({page})=>{
   await login(page);
   await page.goto('/admin/family-tree');
+  const founderRow = page.locator('.family-generation').first();
+  await expect(founderRow.getByRole('heading')).toHaveText('Generation 1');
+  const founders = founderRow.locator('.family-spouse-group[data-paired="true"]');
+  await expect(founders.locator('.family-tree-card')).toHaveCount(2);
+  const founderPositions = await founders.locator('.family-tree-card').evaluateAll((cards) => cards.map((card) => {
+    const { left, top, right } = card.getBoundingClientRect();
+    return { left, top, right };
+  }));
+  expect(founderPositions[0].top).toBe(founderPositions[1].top);
+  expect(founderPositions[1].left - founderPositions[0].right).toBeLessThan(30);
+  await expect(page.locator('.family-generation').nth(1).locator('.family-spouse-group[data-paired="true"]')).toHaveCount(3);
+  await expect(page.locator('.family-link-spouse').first()).toBeAttached();
   await add(page,'Suresh Jadhav','male');
   await expect(page.locator('.swal2-container.swal2-top-end')).toContainText('Family member added');
   await add(page,'Sunita Jadhav','female');
@@ -66,11 +78,14 @@ test('mobile list, sidebar, protected routes',async({page})=>{
   await login(page);
   await page.goto('/admin/family-tree');
   await expect(page.locator('.family-list-view')).toBeVisible();
+  await expect(page.locator('.family-list-generation')).toHaveCount(4);
+  await expect(page.locator('.family-list-generation').first().locator('.family-tree-card')).toHaveCount(2);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.getByRole('button',{name:'Sections',exact:true}).click();
   await expect(page.locator('#admin-sections')).toBeVisible();
   await page.getByRole('button',{name:'Members',exact:true}).click();
   await expect(page.locator('.family-members-table')).toBeVisible();
+  await page.getByRole('button',{name:'Profile menu'}).click();
   await page.getByRole('button',{name:'Sign out',exact:true}).click();
   await expect(page).toHaveURL(/\/login$/);
   await expect(page.getByRole('heading',{name:'Admin sign in'})).toBeVisible();

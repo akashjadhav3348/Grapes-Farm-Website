@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { readNetlifyActivity } from './netlifyAlerts.js';
 
 const t = (lang, en, mr) => (lang === 'mr' ? mr : en);
 
@@ -178,14 +179,10 @@ function HostedActivity({ lang, compact, onViewAll }) {
         setProbe(Math.round(performance.now() - probeStart));
       }).catch(() => { if (activeRef.current) setProbe(null); });
 
-      const response = await fetch('/api/admin/activity', {
-        cache: 'no-store',
-        signal: AbortSignal.timeout(12_000),
-      });
-      const result = await response.json().catch(() => null);
+      const { ok, result } = await readNetlifyActivity();
 
       if (activeRef.current) {
-        if (response.ok && result) {
+        if (ok && result) {
           setData(result);
           setError('');
         } else {

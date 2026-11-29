@@ -1,0 +1,101 @@
+.overview-clock {
+  --clock-text: #183b2d;
+  --clock-muted: #486756;
+  --clock-line: #d7e8dd;
+  --clock-face: #fbfffc;
+  --clock-hand: #176641;
+  --clock-second: #b14d1a;
+  --clock-progress: #dc8b38;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: .75rem;
+  padding: .45rem .75rem .45rem .5rem;
+  border: 1px solid var(--clock-line);
+  border-radius: 1rem;
+  background: linear-gradient(120deg, var(--clock-face), var(--clock-line));
+  color: var(--clock-text);
+  box-shadow: 0 3px 12px #183d2c13;
+}
+.overview-clock:hover, .overview-clock:focus-visible { box-shadow: 0 5px 18px #183d2c24; }
+.overview-clock:focus-visible { outline: 2px solid var(--clock-hand); outline-offset: 2px; }
+
+.overview-clock-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 74px;
+  height: 74px;
+  flex: none;
+  border: 2px solid var(--clock-line);
+  border-radius: 50%;
+  background: var(--clock-face);
+  box-shadow: inset 0 0 0 2px var(--clock-face), 0 2px 7px #173e301a;
+}
+.overview-clock-ticks {
+  position: absolute;
+  inset: 3px;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from -.75deg, var(--clock-muted) 0 1.5deg, transparent 1.5deg 6deg);
+  mask-image: radial-gradient(transparent 62%, #000 64%);
+  opacity: .66;
+}
+.overview-clock-number { position: absolute; font-size: .55rem; font-weight: 800; line-height: 1; }
+.clock-mark-12 { inset-block-start: 8px; }
+.clock-mark-3 { inset-inline-end: 8px; }
+.clock-mark-6 { inset-block-end: 8px; }
+.clock-mark-9 { inset-inline-start: 8px; }
+.overview-clock-hand {
+  position: absolute;
+  bottom: 50%;
+  width: 3px;
+  height: 24%;
+  border-radius: 10px;
+  background: var(--clock-hand);
+  transform-origin: center bottom;
+}
+.overview-clock-hand.minute { width: 2px; height: 32%; }
+.overview-clock-hand.second { width: 1.5px; height: 37%; background: var(--clock-second); }
+.overview-clock-pin { z-index: 1; width: 6px; height: 6px; border-radius: 50%; background: var(--clock-second); }
+
+.overview-clock-readout { display: grid; gap: .14rem; min-width: 7.25rem; line-height: 1.25; }
+.overview-clock-zone { display: flex; align-items: center; gap: .4rem; color: var(--clock-muted); font-size: .73rem; font-weight: 700; }
+.overview-clock-zone abbr { padding: .08rem .3rem; border-radius: .3rem; background: var(--clock-face); color: var(--clock-hand); font-size: .63rem; text-decoration: none; }
+.overview-clock-time { font-size: 1.08rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.overview-clock-time small, .overview-clock-date { color: var(--clock-muted); font-size: .72rem; font-weight: 650; }
+.overview-clock-progress { height: .24rem; margin-top: .28rem; overflow: hidden; border-radius: 999px; background: var(--clock-face); }
+.overview-clock-progress > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--clock-hand), var(--clock-progress)); }
+
+.overview-clock-details {
+  position: absolute;
+  z-index: 3;
+  inset: calc(100% + .4rem) 0 auto auto;
+  width: max-content;
+  max-width: min(17rem, 80vw);
+  padding: .55rem .7rem;
+  border: 1px solid var(--clock-line);
+  border-radius: .65rem;
+  background: var(--clock-face);
+  color: var(--clock-text);
+  box-shadow: 0 4px 18px #183d2c24;
+  font-size: .75rem;
+  opacity: 0;
+  visibility: hidden;
+}
+.overview-clock-details span { display: block; color: var(--clock-muted); }
+.overview-clock:hover .overview-clock-details,
+.overview-clock:focus .overview-clock-details { opacity: 1; visibility: visible; }
+
+#dashboard[data-theme="dark"] .overview-clock {
+  --clock-text: #e0f3e8;
+  --clock-muted: #b2d4c1;
+  --clock-line: #2c493d;
+  --clock-face: #182c24;
+  --clock-hand: #9be0b5;
+  --clock-second: #ffc381;
+}
+@media (max-width: 650px) {
+  .overview-welcome:has(.overview-clock) { align-items: flex-start; flex-direction: column; }
+  .overview-clock-details { inset-inline: 0 auto; }
+}

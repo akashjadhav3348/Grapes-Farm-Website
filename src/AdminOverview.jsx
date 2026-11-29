@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import EditorIntro from './EditorIntro.jsx';
 import { showDashboardToast, confirmDashboardAction } from './dashboardToast.js';
 import { photoSource } from './content.js';
 import FamilyAnalytics from './FamilyAnalytics.jsx';
 import FarmTrend from './FarmTrend.jsx';
 import NetlifyActivity from './NetlifyActivity.jsx';
+import OverviewClock from './OverviewClock.jsx';
+import { notificationStyles } from './dashboardSound.js';
 import './admin-theme.css';
 
 /* CHANGE #1 — constant for the storage key */
@@ -13,7 +16,7 @@ const TEAM_ROLES = ['User', 'Admin'];
 /* =========================================================
    PhotoDialog
    ========================================================= */
-export function PhotoDialog({ src, alt = '' }) {
+export function PhotoDialog({ src, thumbnail, alt = '' }) {
   const dialog = useRef(null);
   const resolved = photoSource(src);
 
@@ -27,7 +30,7 @@ export function PhotoDialog({ src, alt = '' }) {
         aria-label={alt ? `Enlarge ${alt}` : 'Enlarge photo'}
       >
         {resolved ? (
-          <img src={resolved} alt={alt} loading="lazy" />
+          <img src={thumbnail ? photoSource(thumbnail) : resolved} alt={alt} loading="lazy" />
         ) : (
           <span className="photo-preview-empty" aria-hidden="true">—</span>
         )}
@@ -36,7 +39,7 @@ export function PhotoDialog({ src, alt = '' }) {
         <form method="dialog">
           <button className="admin-btn">Close preview</button>
         </form>
-        {resolved && <img className="expanded-photo" src={resolved} alt={alt} />}
+        {resolved && <img className="expanded-photo" src={resolved} alt={alt} loading="lazy" />}
       </dialog>
     </>
   );
@@ -137,17 +140,14 @@ export default function AdminOverview({
           <h1 id="admin-title">Welcome back, {profileName} 👋</h1>
           <p>Aishwary Farms — Your family, your heritage, your digital home.</p>
         </div>
-        <time className="overview-live">{today.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'})}</time>
+        <OverviewClock />
       </header>
 
-      <section className="overview-hero" aria-label="Farm homepage preview">
-        <img src={photoSource(content.hero.image)} alt={content.hero.caption} />
-        <div className="overview-hero-copy">
-          <i className="bi bi-flower1" aria-hidden="true" />
-          <h2>Aishwary Farms</h2>
-          <p>Family • Farming • Heritage</p>
-        </div>
-      </section>
+      <figure className="overview-brand-banner">
+        <img src={`${import.meta.env.BASE_URL}assets/Logo/AishwaryBanner.png`}
+          width="2172" height="724" alt="Aishwary Farms — our family farm at Kumbhari" fetchPriority="high" />
+        <figcaption><strong>Aishwary Farms</strong><span>Kumbhari, Maharashtra</span></figcaption>
+      </figure>
 
       <dl className="overview-kpis">
         {metrics.map((metric) => <div className="overview-kpi" key={metric.label}>
@@ -202,7 +202,13 @@ export default function AdminOverview({
       <section className="overview-card overview-notifications">
         <div className="overview-card-heading"><div><span className="overview-eyebrow">WORKSPACE UPDATES</span><h2>Recent Notifications</h2></div><span className="notification-count">{unread.length}</span></div>
         {activity.length ? <ul className="overview-notification-list">
-          {activity.slice(0, 5).map((item) => <li key={item.id}><span className="notification-unread-dot" style={item.read ? {background:'#a4b3ad'} : undefined} /><div><strong>{item.text}</strong><time dateTime={item.time}>{relativeTime(item.time)}</time></div></li>)}
+          {activity.slice(0, 5).map((item) => {
+            const kind = Object.hasOwn(notificationStyles, item.kind) ? item.kind : 'info';
+            return <li key={item.id} className={`notice-${kind}`}>
+              <span className="notification-symbol"><i className={`bi bi-${notificationStyles[kind].icon}`} aria-hidden="true" /></span>
+              <div><strong>{item.text}</strong><time dateTime={item.time}>{relativeTime(item.time)}</time></div>
+            </li>;
+          })}
         </ul> : <p className="overview-empty">You’re all caught up. New workspace notifications will appear here.</p>}
         <button type="button" className="overview-link" onClick={() => navigate('notifications')}>View all notifications <i className="bi bi-arrow-right" aria-hidden="true" /></button>
       </section>
@@ -221,6 +227,7 @@ export function TeamDirectory() {
   const [message, setMessage] = useState('');
   const dialog = useRef(null);
   const [editing, setEditing] = useState(null);
+  const filteredMembers = members.filter(member=>[member.name,member.email,member.role].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
 
   /* CHANGE #9 — sync across tabs */
   useEffect(() => {
@@ -287,27 +294,23 @@ export function TeamDirectory() {
   }
 
   return (
-    <section className="admin-panel">
-      <div className="panel-heading">
-        <div>
-          <small>PEOPLE &amp; RESPONSIBILITIES</small>
-          <h2>Team directory</h2>
-        </div>
-        <button className="admin-btn blue" onClick={openNew}>Add member</button>
-      </div>
+    <section className="admin-panel editor-page directory-page">
+      <EditorIntro title="People & roles" icon="people" tone="purple" actions={<button type="button" className="admin-btn blue" onClick={openNew}><i className="bi bi-person-plus" aria-hidden="true" /> Add member</button>}>
+        {members.length} directory entries
+      </EditorIntro>
 
-      <p>Directory records only. Assigning an Admin label here does not grant login access. Additional sign-in accounts require a shared server-side account store.</p>
+      <p className="editor-note">Role labels describe responsibilities in the directory. Sign-in access is managed separately.</p>
       <p role="status">{message}</p>
       <label className="directory-search">Search team<input type="search" placeholder="Name, email or role" value={query} onChange={e=>setQuery(e.target.value)}/></label>
 
-      <div className="admin-table-scroll">
+      <div className="admin-table-scroll editor-table">
         <table className="admin-table">
           <caption className="sr-only">Team directory</caption>
           <thead>
             <tr><th>Member</th><th>Contact</th><th>Role</th><th>Status</th><th>Added</th><th>Actions</th></tr>
           </thead>
           <tbody>
-            {members.filter(m=>[m.name,m.email,m.role].join(' ').toLowerCase().includes(query.trim().toLowerCase())).map((m) => (
+            {filteredMembers.map((m) => (
               <tr key={m.id}>
                 <td><div className="directory-person"><span aria-hidden="true">{m.name.slice(0,1)}</span><strong>{m.name}</strong></div></td>
                 <td>{m.email}{m.mobile && <small className="directory-mobile">{m.mobile}</small>}</td>
@@ -330,8 +333,8 @@ export function TeamDirectory() {
             ))}
           </tbody>
         </table>
-        {!members.length && (
-          <p className="empty-directory">Your team directory is empty. Add your first member.</p>
+        {!filteredMembers.length && (
+          <p className="editor-empty"><i className="bi bi-people" aria-hidden="true" /> {members.length ? 'No members match your search.' : 'Your team directory is empty. Add your first member.'}</p>
         )}
       </div>
 

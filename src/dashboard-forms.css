@@ -1,56 +1,296 @@
+/* ============================================================
+   DASHBOARD — ADMIN PAGE CONTENT & FORMS
+   ============================================================ */
+
+#dashboard .admin-page-content :is(form,fieldset,.admin-panel,.family-panel,.content-editor-form,.profile-form-fields) { min-width: 0; }
+#dashboard .admin-page-content :is(input:not(.sr-only),textarea,select) { max-width: 100%; }
+#dashboard .admin-page-content :is(.admin-btn,.family-button,.editor-save-secondary,.dashboard-upload-action) {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+#dashboard :is(button,a,input,select,textarea):focus-visible { outline: 2px solid #11894a; outline-offset: 3px; }
+@media (max-width: 1023px) {
+  #dashboard .admin-sidebar:not([data-open="true"]) { visibility: hidden; }
+  #dashboard .admin-sidebar { overscroll-behavior: contain; }
+}
+@media (max-width: 540px) {
+  #dashboard .admin-page-content :is(.admin-btn,.family-button,.editor-save-secondary,.dashboard-upload-action) { min-height: 44px; }
+  #dashboard .editor-save-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #dashboard .editor-save-primary { grid-column: 1 / -1; }
+  #dashboard :is(.dashboard-form-footer,.family-form-actions,.quick-actions) { gap: 8px; }
+  #dashboard .dashboard-form-footer > button { flex: 1 1 130px; }
+  #dashboard .admin-page-content .admin-dialog { width: min(calc(100% - 24px),680px); }
+}
+
 #dashboard .admin-page-content :is(form,.homepage-editor-form) {
   --form-label: #294c3c;
   --form-surface: #f6faf8;
 }
+
 #dashboard[data-theme="dark"] .admin-page-content :is(form,.homepage-editor-form) {
   --form-label: #d9eade;
   --form-surface: #1c3029;
 }
-#dashboard .admin-page-content label:not(:has([type="checkbox"])) {
-  display: grid;
-  align-content: start;
-  gap: 7px;
-  color: var(--form-label,var(--ink));
-  font-size: .875rem;
-  line-height: 1.5;
-}
+
+/* ---------- Global Inputs & Textareas ---------- */
 #dashboard .admin-page-content :is(form,.homepage-editor-form) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea) {
   width: 100%;
   min-width: 0;
   min-height: 42px;
-  border: 1px solid var(--field-edge);
+  border: 1px solid var(--field-edge, #cbd5e1);
   padding: 9px 12px;
   border-radius: 8px;
-  background: var(--field-surface);
-  color: var(--ink);
+  background: var(--field-surface, #fff);
+  color: var(--ink, #0f172a);
   font: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
 }
+
+#dashboard .admin-page-content :is(form,.homepage-editor-form) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea):focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
 #dashboard .admin-page-content :is(input,select,textarea):user-invalid {
   border-color: #c94752 !important;
   box-shadow: 0 0 0 2px #c9475218;
 }
+
 #dashboard .admin-page-content input[type="file"] {
   max-width: 100%;
   padding: 10px;
-  border: 1px dashed var(--field-edge);
+  border: 1px dashed var(--field-edge, #cbd5e1);
   border-radius: 8px;
   font-size: .82rem;
 }
 #dashboard .admin-page-content input[type="file"].sr-only { padding: 0; }
-#dashboard .admin-page-content .task-form,
+
+/* ---------- Form Containers ---------- */
 #dashboard .admin-page-content .profile-form {
   padding: 18px;
-  border: 1px solid var(--field-edge);
+  border: 1px solid var(--field-edge, #cbd5e1);
   border-radius: 12px;
-  background: var(--form-surface);
+  background: var(--form-surface, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-#dashboard .admin-page-content .profile-form { display:grid;gap:14px;max-width:720px; }
+
+#dashboard .admin-page-content .profile-form {
+  max-width: 720px;
+  width: 100%;
+}
+
+/* ---------- THE NEW PROFILE FORM LAYOUT ---------- */
+
+/* Profile Fields Container (fieldset) */
+#dashboard .profile-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+/* Row structure: Stack on mobile */
+#dashboard .profile-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Labels */
+#dashboard .profile-form-label {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--form-label);
+  margin: 0;
+}
+
+/* Desktop: Side-by-side layout */
+@media (min-width: 640px) {
+  #dashboard .profile-form-row {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    align-items: start;
+    gap: 16px;
+  }
+
+  #dashboard .profile-form-label {
+    padding-top: 10px; /* Align text with the input box */
+  }
+}
+
+/* Photo Upload Actions */
+#dashboard .profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+#dashboard .profile-photo-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  cursor: pointer;
+}
+
+#dashboard .profile-photo-actions input[type="file"] {
+  display: none;
+}
+
+#dashboard .profile-photo-status {
+  font-size: 0.85rem;
+  color: var(--form-label);
+}
+
+/* Footer / Submit row */
+#dashboard .profile-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid var(--field-edge, #cbd5e1);
+}
+
+#dashboard .profile-form-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--form-label);
+  opacity: 0.8;
+}
+
+#dashboard .profile-form-error {
+  color: #b91c1c;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* ---------- Global Labels & Icons (for other forms) ---------- */
+#dashboard .admin-page-content label:not(:has([type="checkbox"],[type="radio"])):not(.profile-form-label) {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  color: var(--form-label, var(--ink));
+  font-size: .875rem;
+  line-height: 1.5;
+}
+
+#dashboard :is(form,.content-editor-form,.settings-summary) label:has(> :is(input:not([type="checkbox"],[type="radio"],.sr-only),select,textarea)):not(.profile-form-label) {
+  position: relative;
+  padding-inline-start: 23px;
+  font-weight: 650;
+  --field-icon: '\f435';
+}
+
+#dashboard :is(form,.content-editor-form,.settings-summary) label:has(> :is(input:not([type="checkbox"],[type="radio"],.sr-only),select,textarea)):not(.profile-form-label)::before {
+  content: var(--field-icon) / "";
+  position: absolute;
+  inset-inline-start: 4px;
+  top: .05em;
+  font: normal 1rem/1.4 bootstrap-icons;
+  color: #087f42;
+}
+
+#dashboard label:has(> input[type="date"]):not(.profile-form-label) { --field-icon: '\f214' !important; }
+#dashboard label:has(> input[type="email"]):not(.profile-form-label) { --field-icon: '\f32f' !important; }
+#dashboard label:has(> input[type="search"]):not(.profile-form-label) { --field-icon: '\f52a' !important; }
+#dashboard label:has(> input[type="file"]):not(.profile-form-label) { --field-icon: '\f358' !important; }
+#dashboard label:has(> textarea):not(.profile-form-label) { --field-icon: '\f5cc' !important; }
+#dashboard label:has(> select):not(.profile-form-label) { --field-icon: '\f282' !important; }
+
+#dashboard .content-editor-form label.editor-icon-field:has(> :is(input, textarea)) { padding-inline-start: 0; }
+#dashboard .content-editor-form label.editor-icon-field:has(> :is(input, textarea))::before { content: none; }
+.editor-field-label { display: flex; align-items: center; gap: .42rem; }
+.editor-field-label i { display: inline-grid; flex: 0 0 1.4rem; height: 1.4rem; place-items: center; border-radius: .35rem; background: #e4f1eb; color: #1c6046; }
+#dashboard[data-theme="dark"] .editor-field-label i { background: #2a4538; color: #b8e6d3; }
+
+/* ---------- Buttons ---------- */
+#dashboard form button[type="submit"],
+#dashboard .editor-save-primary {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 9px 17px;
+  border: 1px solid #167947;
+  border-radius: 9px;
+  background: linear-gradient(140deg, #11894a, #075b37);
+  color: white;
+  font-weight: 700;
+}
+
+#dashboard form button[type="submit"]:not(:has(.bi))::before {
+  content: '\f270' / "";
+  font: normal 1rem/1 bootstrap-icons;
+}
+
+#dashboard form button[type="submit"]:enabled:hover { filter: brightness(1.12); }
+#dashboard form button[type="submit"]:disabled { opacity: .57; cursor: not-allowed; }
+#dashboard .profile-form button[type="submit"] { justify-self: end; margin-left: auto; }
+
+/* ---------- Tables ---------- */
 #dashboard .admin-page-content :is(table.admin-table,table.family-members-table,.fa-directory table) { font-size:.875rem; }
 #dashboard .admin-page-content :is(table.admin-table,table.family-members-table,.fa-directory table) th { font-size:.8rem; padding:12px; }
-#dashboard .admin-page-content :is(table.admin-table,table.family-members-table,.fa-directory table) td { padding:12px;line-height:1.6; }
+#dashboard .admin-page-content :is(table.admin-table,table.family-members-table,.fa-directory table) td { padding:12px; line-height:1.6; }
+
+/* ---------- Additional Form Layouts ---------- */
 #dashboard .admin-page-content :is(.family-detail-form,.family-spouse-form) {
-  padding:16px;border:1px solid var(--field-edge);border-radius:10px;background:var(--form-surface);
+  padding:16px;
+  border:1px solid var(--field-edge);
+  border-radius:10px;
+  background:var(--form-surface);
 }
-@media(max-width:600px){
-  #dashboard .admin-page-content .task-form,#dashboard .admin-page-content .profile-form{padding:12px}
+
+#dashboard .dashboard-entry-form { min-width: 0; }
+#dashboard .farm-register .dashboard-entry-form { display:grid; gap:12px; }
+
+#dashboard .admin-page-content label.dashboard-upload-action {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+}
+
+#dashboard .dashboard-form-footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--field-edge);
+}
+
+#dashboard .admin-page-content [role="alert"] { overflow-wrap: anywhere; }
+
+/* ---------- Responsive Overrides ---------- */
+@media (max-width: 600px) {
+  #dashboard .admin-page-content .profile-form {
+    padding: 12px;
+  }
+
+  #dashboard .dashboard-form-footer > button,
+  #dashboard .profile-form button[type="submit"] {
+    width: 100%;
+  }
+
+  /* Stack the Profile Form actions */
+  #dashboard .profile-form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  #dashboard .profile-form button[type="submit"] {
+    margin-left: 0;
+    width: 100%;
+  }
 }

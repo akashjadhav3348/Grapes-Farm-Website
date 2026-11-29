@@ -8,6 +8,26 @@
 [dev]
   framework = "vite"
 
+[[headers]]
+  for = "/assets/thumb/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/farm/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/assets/crops/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[redirects]]
+  from = "/farm/*"
+  to = "/index.html"
+  status = 200
+
 [[redirects]]
   from = "/admin"
   to = "/index.html"

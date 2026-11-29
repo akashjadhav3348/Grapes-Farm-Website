@@ -13,6 +13,23 @@ for (const width of [390, 768, 1366]) {
     await page.getByRole('button', { name: 'Sign in securely' }).click();
 
     await expect(page.getByRole('heading', { name: /Welcome back,/ })).toBeVisible();
+    const clock = page.locator('.overview-clock');
+    const time = clock.locator('time');
+    await expect(clock.locator('.overview-clock-hand')).toHaveCount(3);
+    const tick = await time.evaluate((element) => {
+      const instant = new Date(element.dateTime);
+      const indian = new Date(instant.getTime() + 330 * 60 * 1000);
+      const hours = indian.getUTCHours();
+      const digits = [hours % 12 || 12, indian.getUTCMinutes(), indian.getUTCSeconds()].map((value) => String(value).padStart(2, '0'));
+      return { text: element.textContent, expected: digits.join(':') + (hours < 12 ? ' AM' : ' PM') };
+    });
+    expect(tick.text).toBe(tick.expected);
+    await expect(time).not.toHaveText(tick.text);
+    if (width >= 768) await clock.hover();
+    else await clock.focus();
+    await expect(clock.getByRole('tooltip')).toContainText('UTC+05:30');
+    await page.mouse.move(0, 0);
+    await clock.blur();
     await expect(page.locator('.overview-kpi')).toHaveCount(6);
     await expect(page.locator('.overview-kpi-wave path')).toHaveCount(6);
     await expect(page.getByRole('heading', { name: 'Land distribution' })).toHaveCount(0);

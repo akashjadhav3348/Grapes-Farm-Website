@@ -32,10 +32,10 @@ export default function FamilyBackup() {
     try { await restoreDeviceFamily(backup); setBackup(null); setMessage('Family restored on this device.'); }
     catch(error) { setMessage(error.message); }
   }
-  return <article><h3>Family backup &amp; migration</h3><p>{local ? 'This browser stores the device family, including photos and relationships. Anyone with access to this browser can open it.' : 'Export the signed-in family, then open the device workspace and import this file in Settings.'}</p>
-    <button className="admin-btn" onClick={download}>Download family backup</button>
-    {local && <label>Preview family backup<input type="file" accept=".json" onChange={e=>preview(e.target.files[0])}/></label>}
-    {backup && <div><p>{backup.members.length} members · {backup.members.filter(m=>m.photo).length} profile photos</p>
+  return <article className="settings-data-card"><h3><i className="bi bi-diagram-3" aria-hidden="true" /> Family backup &amp; migration</h3><p>{local ? 'Download or restore the family records, relationships and photos stored on this device.' : 'Download the current family records, relationships and photos as a private JSON file.'}</p>
+    <button className="admin-btn" type="button" onClick={download}><i className="bi bi-download" aria-hidden="true" /> Download family backup</button>
+    {local && <label className="settings-upload">Preview family backup<input type="file" accept=".json,application/json" onChange={e=>{const file=e.target.files[0];e.target.value='';void preview(file);}}/></label>}
+    {backup && <div className="settings-preview"><strong>Ready to restore</strong><p>{backup.members.length} members · {backup.members.filter(m=>m.photo).length} profile photos</p>
       <button className="admin-btn blue" onClick={restore}>Restore family on this device</button> <button className="admin-btn" onClick={()=>setBackup(null)}>Cancel</button></div>}
-    <p role="status">{message}</p></article>;
+    {message && <p role="status">{message}</p>}</article>;
 }

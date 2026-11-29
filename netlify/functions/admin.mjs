@@ -1,5 +1,10 @@
 import { createHash, createHmac, pbkdf2Sync, timingSafeEqual } from 'node:crypto';
 import { familyRequest } from './family-store.mjs';
+import { syncTeamDirectory } from './team-sync.mjs';
+import {
+  authenticateAccount, limitedJSON, publicAccount, publicInquiry, readWorkspace,
+  saveAccount, setInquiryStatus, submitInquiry, WorkspaceError,
+} from './workspace-store.mjs';
 
 const base = '/api/admin';
 export const config = { path: '/api/admin/:action' };
@@ -66,12 +71,15 @@ async function activity() {
     requestJSON(`${root}/deploys?per_page=10`, options),
     requestJSON(`${root}/builds?per_page=10`, options),
     requestJSON(`${root}/files`, options),
+    requestJSON(root, options),
   ]);
-  const [deploys, builds, files] = results.map((result) => result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : null);
+  const [deploys, builds, files] = results.slice(0, 3).map((result) => result.status === 'fulfilled' && Array.isArray(result.value) ? result.value : null);
+  const project = results[3].status === 'fulfilled' ? results[3].value : null;
   if (results.every((result) => result.status === 'rejected')) return reply({ error: 'telemetry_unavailable' }, 502);
   return reply({
     checkedAt: new Date().toISOString(),
-    deploys: deploys?.map(({ id, state, created_at, context, branch }) => ({ id, state, created_at, context, branch })) ?? null,
+    deploys: deploys?.map(({ id, state, created_at, context, branch, commit_ref }) => ({ id, state, created_at, context, branch, commit_ref })) ?? null,
+    liveCommit: project?.published_deploy?.commit_ref ?? null,
     builds: builds?.map(({ id, done, error, created_at }) => ({ id, state: error ? 'error' : done ? 'ready' : 'running', created_at })) ?? null,
     files: files && { count: files.length, bytes: files.every((file) => Number.isFinite(file.size)) ? files.reduce((total, file) => total + file.size, 0) : null },
   });
@@ -92,7 +100,19 @@ function validCredentials(email, password) {
   return emailMatch && passwordMatch;
 }
 
-export default async function handler(request) {
+function isOwnerEmail(email) {
+  return sameDigest(createHash('sha256').update(email).digest(), process.env.ADMIN_EMAIL_HASH || credential.emailHash);
+}
+
+function session(account) {
+  return account ? { sub: account.id, role: account.role, version: account.version } : { sub: 'owner', role: 'admin' };
+}
+
+function identity(account) {
+  return account ? { id: account.id, name: account.name, role: account.role } : { id: 'owner', name: 'Administrator', role: 'admin' };
+}
+
+async function handler(request, context) {
   const url = new URL(request.url);
   const action = url.pathname.slice(base.length + 1);
   const secret = process.env.ADMIN_SESSION_SECRET;
@@ -106,26 +126,32 @@ export default async function handler(request) {
     logout: ['POST'],
     activity: ['GET'],
     family: ['GET', 'POST', 'PATCH', 'DELETE'],
+    accounts: ['GET', 'POST', 'PATCH'],
+    'team-sync': ['POST'],
+    inquiry: ['POST'],
+    inquiries: ['GET', 'PATCH'],
   }[action];
   if (!methods) return reply({ error: 'not_found' }, 404);
   if (!methods.includes(request.method)) return reply({ error: 'method' }, 405);
   if (request.method !== 'GET' && request.headers.get('origin') !== origin) return reply({ error: 'origin' }, 403);
 
+  if (action === 'inquiry') {
+    await submitInquiry(await limitedJSON(request), context?.ip, secret);
+    return reply({ ok: true }, 201);
+  }
+
   if (action === 'login') {
-    try {
-      if (Number(request.headers.get('content-length') || 0) > 4096) return reply({ error: 'invalid_credentials' }, 401);
-      const body = await request.json();
-      if (!validCredentials(body?.email, body?.password)) {
-        return reply({ error: 'invalid_credentials' }, 401);
-      }
-      const headers = new Headers();
-      const user = { sub: 'owner', role: 'admin' };
-      issue(headers, 'refresh', user, clock() + 8 * 3600, secret);
-      issue(headers, 'access', user, clock() + 90, secret);
-      return reply({ name: 'Administrator', role: 'admin' }, 200, headers);
-    } catch {
-      return reply({ error: 'invalid_request' }, 400);
+    const { email, password } = await limitedJSON(request, 4096);
+    const owner = validCredentials(email, password);
+    const account = owner ? null : await authenticateAccount(email, password);
+    if (!owner && !account) {
+      return reply({ error: 'invalid_credentials' }, 401);
     }
+    const headers = new Headers();
+    const user = session(account);
+    issue(headers, 'refresh', user, clock() + 8 * 3600, secret);
+    issue(headers, 'access', user, clock() + 90, secret);
+    return reply(identity(account), 200, headers);
   }
 
   if (action === 'logout') {
@@ -137,13 +163,42 @@ export default async function handler(request) {
 
   const kind = action === 'refresh' ? 'refresh' : 'access';
   const user = check(readCookie(request, cookies[kind]), kind, secret);
-  if (!user || user.role !== 'admin' || user.sub !== 'owner') return reply({ error: 'unauthorized' }, 401);
-  if (action === 'family') return familyRequest(request, user);
+  if (!user) return reply({ error: 'unauthorized' }, 401);
+  const owner = user.sub === 'owner' && user.role === 'admin';
+  const account = owner ? null : (await readWorkspace()).accounts.find((entry) => entry.id === user.sub);
+  if (!owner && (!account || account.status !== 'active' || account.version !== user.version || account.role !== user.role)) {
+    return reply({ error: 'unauthorized' }, 401);
+  }
   if (action === 'refresh') {
     const headers = new Headers();
-    issue(headers, 'access', { sub: 'owner', role: 'admin' }, Math.min(user.exp, clock() + 90), secret);
-    return reply({ name: 'Administrator', role: 'admin' }, 200, headers);
+    issue(headers, 'access', session(account), Math.min(user.exp, clock() + 90), secret);
+    return reply(identity(account), 200, headers);
+  }
+  if (user.role !== 'admin' || (['accounts', 'team-sync'].includes(action) && !owner)) return reply({ error: 'forbidden' }, 403);
+  if (action === 'team-sync') return reply(await syncTeamDirectory());
+  if (action === 'family') return familyRequest(request, { ...user, sub: 'owner' });
+  if (action === 'accounts') {
+    if (request.method === 'GET') return reply({ accounts: (await readWorkspace()).accounts.map(publicAccount) });
+    const body = await limitedJSON(request);
+    if (request.method === 'PATCH' && typeof body.id !== 'string') throw new WorkspaceError('Account ID is required.');
+    if (request.method === 'POST') delete body.id;
+    return reply({ account: await saveAccount(body, isOwnerEmail) }, request.method === 'POST' ? 201 : 200);
+  }
+  if (action === 'inquiries') {
+    if (request.method === 'GET') return reply({ inquiries: (await readWorkspace()).inquiries.map(publicInquiry) });
+    const { id, status } = await limitedJSON(request);
+    return reply({ inquiry: await setInquiryStatus(id, status) });
   }
   if (action === 'activity') return activity();
   return reply({ error: 'not_found' }, 404);
+}
+
+export default async function admin(request, context) {
+  try {
+    return await handler(request, context);
+  } catch (error) {
+    if (error instanceof WorkspaceError) return reply({ error: error.message }, error.status);
+    console.error('Admin request failed:', error.code ?? error.name);
+    return reply({ error: 'Workspace is temporarily unavailable.' }, 503);
+  }
 }

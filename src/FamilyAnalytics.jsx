@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react';
+import { MemberAvatar } from './MemberAvatar.jsx';
 import './family-analytics.css';
 
 const palette = ['#6176fa', '#aa69ec', '#28bba0', '#f4ac50'];
@@ -16,7 +17,7 @@ function Count({ value }) {
   return <strong aria-label={String(value)}>{count}</strong>;
 }
 function Avatar({ member }) {
-  return <span className="fa-avatar">{member.photo ? <img src={member.photo} alt="" /> : member.name.trim().slice(0, 1)}</span>;
+  return <span className="fa-avatar"><MemberAvatar member={member} /></span>;
 }
 
 export default function FamilyAnalytics({ members, generations, navigate, tasks = [], mode = 'full' }) {

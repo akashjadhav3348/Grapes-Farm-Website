@@ -175,7 +175,6 @@
   color: #d9e4f5;
   font-size: .75rem;
 }
-.sidebar-footer small { grid-column: 2; font-size: .66rem; }
 .sidebar-live-dot {
   width: 8px;
   height: 8px;
@@ -764,14 +763,6 @@
 .profile-form button { grid-column: 2; justify-self: start; }
 .profile-form > p { grid-column: 2; margin: -7px 0 0; color: var(--muted); font-size: .78rem; }
 .dashboard-toast-popup { border-radius: 12px !important; font-family: inherit; }
-.task-form {
-  display: flex;
-  align-items: end;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin: 14px 0;
-}
-.task-form label { flex: 1; min-width: 180px; margin: 0; }
 
 /* ============ Notifications ============ */
 .notification-list article {
@@ -1142,7 +1133,7 @@
 }
 
 .sidebar-profile { display: grid; min-width: 0; gap: 2px; }
-.sidebar-profile strong { overflow: hidden; font-size: .78rem; text-overflow: ellipsis; white-space: nowrap; }
+.sidebar-profile strong { font-size: .74rem; line-height: 1.3; overflow-wrap: anywhere; }
 .sidebar-profile small { color: #b7cfc1 !important; font-size: .68rem; }
 
 .admin-main { padding: 12px 20px 30px; }
@@ -1203,7 +1194,7 @@
 }
 
 .toolbar-language > .bi:first-child { color: #718179; }
-.toolbar-language > .bi:last-child { font-size: .62rem; }
+#dashboard[data-theme="dark"] .toolbar-language { color: var(--ink); }
 
 #dashboard .toolbar-circle,
 #dashboard .toolbar-avatar {
@@ -1563,7 +1554,6 @@
   .admin-main { padding: 10px; }
   #dashboard .dashboard-topbar { flex-wrap: wrap; gap: 7px; padding: 8px; }
   #dashboard .dashboard-search { order: 3; flex-basis: 100%; max-width: none; }
-  .toolbar-language { display: none; }
   .toolbar-link span { display: none; }
   .dashboard-overview-rail { grid-template-columns: minmax(0, 1fr); }
   .overview-netlify { grid-row: auto; }

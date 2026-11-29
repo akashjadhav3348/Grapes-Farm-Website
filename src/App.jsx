@@ -1,19 +1,30 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminAccess from './AdminAccess.jsx';
-import { browserChannel, browserContent, initialContent, parseContent, photoSource, readPublishedContent } from './content.js';
+import { browserChannel, browserContent, farmBanner, initialContent, parseContent, photoSource, readPublishedContent } from './content.js';
 import Gallery from './Gallery.jsx';
 import FamilyTree from './FamilyTree.jsx';
 import Visit from './Visit.jsx';
-import { FarmingStory } from './FarmRegister.jsx';
+import { FarmInquiry } from './WorkspaceAccounts.jsx';
+import { HomepageNotice } from './HomepageNotice.jsx';
+import { descriptionText, RichDescription } from './RichText.jsx';
+import { FarmQuestions, FarmingStory } from './FarmGuide.jsx';
+import { FarmPageDirectory, FarmVideos, GrapesPage, ReviewsPage } from './FarmPages.jsx';
+import { farmPages, farmPageUrl, publicVisit } from './farmPages.js';
 import './landing.css';
 import './reference-design.css';
 import './dashboard-reference.css';
 import './dashboard-forms.css';
+import './farm-landing.css';
+import './profile.css';
 
 function isAdminPath(pathname = window.location.pathname, search = window.location.search) {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/login' || path === '/admin' || path.startsWith('/admin/')) return true;
   return new URLSearchParams(search).get('admin') === '1';
+}
+
+function preventMediaAction(event) {
+  if (event.target instanceof Element && event.target.closest('img, video, [data-public-media]')) event.preventDefault();
 }
 
 function Kicker({ children }) {
@@ -22,26 +33,27 @@ function Kicker({ children }) {
 
 function Brand() {
   return (
-    <a className="brand" href="#top" aria-label="Aishwary Farms मुख्यपृष्ठ">
-      <img src="/assets/Logo/Aishwary.png" style={{ width: '150px' }} alt="Aishwary Farms" />
+    <a className="brand" href={import.meta.env.BASE_URL} aria-label="Aishwary Farms मुख्यपृष्ठ">
+      <img src={`${import.meta.env.BASE_URL}assets/Logo/Aishwary.png`} alt="Aishwary Farms" />
     </a>
   );
 }
 
-function Header() {
+const homeSections = { about: 'farm', story: 'story', crops: 'crops', gallery: 'gallery', family: 'family' };
+
+function Header({ current }) {
   return (
     <header className="header">
       <div className="container masthead glass">
         <Brand />
         <nav aria-label="मुख्य मेनू" lang="en">
-          <a href="#farm">The Farm</a>
-          <a href="#story">Story</a>
-          <a href="#crops">Crops</a>
-          <a href="#gallery">Gallery</a>
-          <a href="#family">Family</a>
+          {Object.entries(homeSections).map(([slug, section]) => {
+            const page = farmPages.find(entry => entry.slug === slug);
+            return <a key={slug} href={current ? farmPageUrl(slug) : `#${section}`} aria-current={current === slug ? 'page' : undefined}>{page.label}</a>;
+          })}
         </nav>
         <div className="nav-visit flex flex-wrap justify-end gap-2" lang="en">
-          <a className="pill" href="#visit">Find us <span aria-hidden="true">↗</span></a>
+          <a className="pill" href={current ? farmPageUrl('visit') : '#visit'}>Find us</a>
           <a className="pill primary" href="/login">Login</a>
         </div>
       </div>
@@ -80,21 +92,21 @@ function Hero({ content }) {
         <span className="cloud cloud-two" />
         <span className="cloud cloud-three" />
       </div>
+      <div className="farm-bubbles" aria-hidden="true">{Array.from({length:6},(_,index)=><span key={index} />)}</div>
       <Header />
       <section className="container hero" aria-labelledby="hero-title">
         <div className="hero-copy">
           <Kicker>{content.eyebrow}</Kicker>
           <h1 id="hero-title">{content.title} <em>{content.accent}</em></h1>
-          <strong lang="en">Aishwary Farms — Rooted in Tradition, Growing with Love</strong>
-          <p>{content.description}</p>
+          <RichDescription className="public-description" value={content.description} />
           <div className="actions">
-            <a className="pill primary" href="#farm" lang="en">Explore the farm <span aria-hidden="true">↓</span></a>
-            <a className="quiet-link" href="#family">आमचं कुटुंब <span aria-hidden="true">↗</span></a>
+            <a className="pill primary" href="#farm" lang="en"><i className="bi bi-flower1" aria-hidden="true" />Explore the farm</a>
+            <a className="pill hero-gallery-link" href="#gallery"><i className="bi bi-images" aria-hidden="true" />शेताची झलक</a>
           </div>
         </div>
         <figure className="hero-art">
-          <img src={photoSource(content.image)} alt={content.caption} fetchPriority="high" />
-          <figcaption className="glass"><span aria-hidden="true">●</span> {content.caption}</figcaption>
+          <img src={content.image ? photoSource(content.image) : farmBanner()} alt={content.image ? content.caption : 'Aishwary Farms'} fetchPriority="high" />
+          {content.image && content.caption && <figcaption><i className="bi bi-camera" aria-hidden="true" />{content.caption}</figcaption>}
         </figure>
       </section>
       <div className="container hero-bottom">
@@ -104,23 +116,37 @@ function Hero({ content }) {
           <div><dt lang="en">Other crops</dt><dd>{content.acres[2]} <small>एकर</small></dd></div>
         </dl>
         <button className="sky-toggle glass" type="button" onClick={() => setPaused(!paused)} lang="en">
-          <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>{paused ? 'Play sky' : 'Pause sky'}
+          <span aria-hidden="true">{paused ? '▶' : 'Ⅱ'}</span>{paused ? 'Play animation' : 'Pause animation'}
         </button>
       </div>
     </div>
   );
 }
 
+function FarmPageHeader({ page, photo }) {
+  return <div className="farm-inner-header" data-farm-page={page.slug}>
+    <Header current={page.slug} />
+    {page.slug !== 'gallery' && <div className={`container farm-inner-intro${photo ? ' has-photo' : ''}`}>
+      <div>
+        <Kicker><span lang="en">{page.label}</span></Kicker>
+        <h1>{page.title}</h1>
+        <p>{page.description}</p>
+      </div>
+      {photo && <img src={photoSource(photo)} alt="" fetchPriority="high" />}
+    </div>}
+  </div>;
+}
+
 function Farm({ content }) {
   return (
     <section className="container section farm" id="farm" aria-labelledby="farm-title" data-reveal>
       <figure className="farm-photo">
-        <img src={photoSource(content.image)} alt={content.alt ?? 'ऐश्वर्य फार्म्स'} loading="lazy" />
+        <img src={content.image ? photoSource(content.image) : farmBanner()} alt={content.image ? content.alt ?? 'ऐश्वर्य फार्म्स' : 'Aishwary Farms'} loading="lazy" />
       </figure>
       <div className="farm-copy">
         <Kicker><span lang="en">The Farm</span></Kicker>
         <h2 id="farm-title">{content.title}</h2>
-        <p>{content.description}</p>
+        <RichDescription className="public-description" value={content.description} />
         <div className="variety-block">
           <h3>द्राक्षांचे वाण <span lang="en">Grape Varieties</span></h3>
           <ul lang="en">
@@ -149,7 +175,7 @@ function Crops({ title, crops }) {
               <div className="crop-copy">
                 <p className="small-caps" lang="en">{crop.english}</p>
                 <h3>{crop.name}</h3>
-                <p>{crop.description}</p>
+                <RichDescription className="public-description" value={crop.description} />
                 {crop.season && <p>{crop.season}</p>}
               </div>
             </article>
@@ -158,6 +184,32 @@ function Crops({ title, crops }) {
       </div>
     </section>
   );
+}
+
+function Homepage({ content, visit, groups, summaries }) {
+  const familyFeature = groups.find(group => group.id === 'gallery-2')?.items.find(item => !item.video);
+  return <div className="farm-home">
+    <HomepageNotice notice={content.homepageNotice} />
+    <Farm content={content.farm} />
+    <div className="home-stage-band"><FarmingStory content={content} galleryHref="#gallery" /></div>
+    <Crops title={content.cropTitle} crops={content.crops} />
+    <Gallery title={content.galleryTitle} description={content.galleryDescription} groups={groups} preview />
+    <section className="container section home-family" id="family" aria-labelledby="home-family-title">
+      <div className="home-family-feature">
+        <img src={familyFeature ? photoSource(familyFeature.src) : farmBanner()} alt={familyFeature ? 'ऐश्वर्य फार्म्सच्या वेलीवरचे द्राक्षांचे घड' : 'ऐश्वर्य फार्म्स · कुंभारीतली आमची शेती'} loading="lazy" />
+        <div>
+          <Kicker><span lang="en">Our Family</span></Kicker>
+          <h2 id="home-family-title">{content.familyTitle}</h2>
+          <p>निवृत्ती आणि भीमाबाई जाधव यांच्यापासून पुढच्या पिढ्यांपर्यंत. कुंभारीतल्या आमच्या कुटुंबाची ओळख वंशवृक्षातून करून घ्या.</p>
+          <a className="pill" href={farmPageUrl('family')}>वंशवृक्ष पाहा</a>
+        </div>
+      </div>
+    </section>
+    <Visit content={visit} />
+    <FarmInquiry />
+    <FarmQuestions content={{ ...content, visit }} />
+    <FarmPageDirectory summaries={summaries} />
+  </div>;
 }
 
 export default function App() {
@@ -236,21 +288,54 @@ export default function App() {
 
   if (admin) return adminView;
 
+  const page = farmPages.find(entry => location.pathname.replace(/\/$/, '') === farmPageUrl(entry.slug));
+  const visit = publicVisit(content.visit);
+  const publicGroups = content.gallery.map(group => ({...group, items:group.items.filter(item=>item.visible !== false)})).filter(group=>group.items.length);
+  const gallery = <Gallery title={content.galleryTitle} description={content.galleryDescription} groups={publicGroups} />;
+  const publicMedia = publicGroups.flatMap(group => group.items);
+  const pagePhoto = {
+    about: content.farm.image,
+    crops: content.crops.find(crop => crop.visible !== false && crop.photo)?.photo,
+    story: publicGroups.find(group => group.id === 'gallery-0')?.items.find(item => !item.video)?.src,
+    grapes: content.hero.image,
+    visit: content.farm.image,
+  }[page?.slug];
+  const summaries = {
+    about: descriptionText(content.farm.description),
+    grapes: content.farm.varieties.filter(Boolean).join(', '),
+    crops: content.crops.filter(crop=>crop.visible !== false).map(crop=>crop.name).filter(Boolean).join(', '),
+    gallery: `${publicMedia.filter(item=>!item.video).length} फोटो · ${publicGroups.length} गट`,
+    videos: `${publicMedia.filter(item=>item.video).length} व्हिडिओ`,
+    family: content.familyTitle,
+    visit: `${visit.address} · ${visit.phones[0] || ''}`,
+  };
+  const pages = {
+    about: <Farm content={content.farm} />,
+    story: <FarmingStory content={content} />,
+    grapes: <GrapesPage content={content} />,
+    crops: <Crops title={content.cropTitle} crops={content.crops} />,
+    gallery,
+    videos: <FarmVideos groups={publicGroups} />,
+    family: <FamilyTree title={content.familyTitle} labels={content.familyLabels} />,
+    visit: <><Visit content={visit} /><FarmInquiry /><FarmQuestions content={{...content,visit}} /></>,
+    reviews: <ReviewsPage visit={visit} />,
+    faq: <FarmQuestions content={{...content,visit}} />,
+  };
+
   return (
-    <div className="public-site" id="top">
+    <div className="public-site" id="top" onContextMenu={preventMediaAction} onDragStart={preventMediaAction} onCopy={preventMediaAction}>
       <a className="skip-link" href="#main">मुख्य मजकुराकडे जा</a>
-      <Hero content={content.hero} />
+      {page ? <FarmPageHeader page={page} photo={pagePhoto} /> : <Hero content={content.hero} />}
       <main id="main">
-        <Farm content={content.farm} />
-        <FarmingStory content={content} />
-        <Crops title={content.cropTitle} crops={content.crops} />
-        <Gallery title={content.galleryTitle} description={content.galleryDescription} groups={content.gallery.map(group => ({...group, items:group.items.filter(item=>item.visible !== false)})).filter(group=>group.items.length)} />
-        <FamilyTree title={content.familyTitle} labels={content.familyLabels} />
-        <Visit content={content.visit} />
+        {page ? pages[page.slug] : <Homepage content={content} visit={visit} groups={publicGroups} summaries={summaries} />}
+        {page && <FarmPageDirectory current={page.slug} />}
       </main>
-      <footer className="container footer">
-        <p lang="en">© 2026 Aishwary Farms</p>
-        <a href="#top">वर जा <span aria-hidden="true">↑</span></a>
+      <footer className="landing-footer">
+        <div className="container footer">
+          <div><strong>Aishwary Farms</strong><p>{visit.address}</p></div>
+          <nav aria-label="Footer" lang="en"><a href={farmPageUrl('about')}>The Farm</a><a href={farmPageUrl('grapes')}>Grape Varieties</a><a href={farmPageUrl('visit')}>Contact</a><a href={farmPageUrl('reviews')}>Google Reviews</a></nav>
+          <a href="#top">वर जा</a>
+        </div>
       </footer>
     </div>
   );

@@ -1,0 +1,45 @@
+#dashboard .settings-summary {
+  display:grid;
+  grid-template-columns:repeat(6,minmax(0,1fr));
+  gap:16px;
+  max-width:none;
+  margin-top:14px;
+}
+#dashboard .settings-summary article {
+  --tile-accent:#1d6946;
+  --tile-wash:#dff3e7;
+  --tile-glow:#e9f6ed;
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:12px;
+  border-radius:16px;
+  padding:20px;
+  border-top:3px solid var(--tile-accent);
+  background:linear-gradient(150deg,var(--tile-glow),var(--field-surface,#fff) 58%);
+  box-shadow:0 5px 14px #183d3010;
+}
+#dashboard .settings-summary .settings-data-card {grid-column:span 3}
+#dashboard .settings-summary .settings-info-card {grid-column:span 2}
+#dashboard .settings-summary h3 {display:grid;justify-items:start;gap:12px;margin:0;color:var(--ink);font-size:1.12rem}
+#dashboard .settings-summary h3 i {display:grid;place-items:center;width:54px;height:54px;border-radius:15px;background:var(--tile-wash);color:var(--tile-accent);font-size:1.55rem}
+#dashboard .settings-summary article:nth-child(2) {--tile-wash:#eee4f9;--tile-glow:#f6eefc;--tile-accent:#724395}
+#dashboard .settings-summary article:nth-child(3) {--tile-wash:#ffefd9;--tile-glow:#fffaef;--tile-accent:#8d531b}
+#dashboard .settings-summary article:nth-child(4) {--tile-wash:#e3edfc;--tile-glow:#f1f6fe;--tile-accent:#365c92}
+#dashboard .settings-summary article:nth-child(5) {--tile-wash:#e4f4f3;--tile-glow:#edf9f8;--tile-accent:#23686b}
+#dashboard[data-theme="dark"] .settings-summary article {background:var(--field-surface,#192b24);border-top-color:var(--tile-accent)}
+#dashboard .settings-summary p {margin:0;overflow-wrap:anywhere}
+#dashboard .settings-summary .admin-btn {min-height:42px;white-space:normal;text-align:left}
+#dashboard .settings-summary .admin-btn i {margin-inline-end:5px}
+#dashboard .settings-summary .settings-info-card .admin-btn {margin-top:auto}
+#dashboard .settings-summary .settings-upload {width:100%;margin:2px 0 0;min-width:0}
+#dashboard .settings-summary .settings-upload input {width:100%;min-width:0}
+#dashboard .settings-summary .settings-preview {width:100%;padding:12px;background:var(--table-hover);border:1px solid var(--field-edge);border-radius:9px}
+#dashboard .settings-summary .settings-preview .admin-btn {margin:6px 4px 0 0}
+@media(max-width:850px){#dashboard .settings-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#dashboard .settings-summary article:is(.settings-data-card,.settings-info-card){grid-column:auto}}
+@media(max-width:550px){
+  #dashboard .settings-summary{grid-template-columns:minmax(0,1fr)}
+  #dashboard .settings-summary article{padding:16px}
+  #dashboard .settings-summary .admin-btn{min-height:44px}
+}

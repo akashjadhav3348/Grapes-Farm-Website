@@ -26,7 +26,7 @@ function localAdminApi() {
             method: request.method,
             headers,
             body: ['GET', 'HEAD'].includes(request.method) ? undefined : body,
-          }));
+          }), { ip: request.socket.remoteAddress });
           response.statusCode = result.status;
           result.headers.forEach((value, name) => {
             if (name !== 'set-cookie') response.setHeader(name, value);

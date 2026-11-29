@@ -28,3 +28,50 @@
   border-radius: 12px;
   box-shadow: 0 12px 40px #173b3129;
 }
+
+.swal2-html-container.media-delete-references {
+  max-height: 42vh;
+  overflow: auto;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.notice-save { --notice-accent: #146245; --notice-tint: #e3f6eb; }
+.notice-edit { --notice-accent: #265e9e; --notice-tint: #e5f0ff; }
+.notice-delete { --notice-accent: #a2304a; --notice-tint: #ffebf0; }
+.notice-warning { --notice-accent: #8d4b13; --notice-tint: #fff0d9; }
+.notice-netlify { --notice-accent: #0d6869; --notice-tint: #dff6f5; }
+.notice-info { --notice-accent: #634bb0; --notice-tint: #f0ebfd; }
+
+.swal2-container.dashboard-swal-layer .dashboard-toast-popup {
+  border-inline-start: 5px solid var(--notice-accent);
+  background: linear-gradient(105deg, var(--notice-tint), #fff 75%);
+  color: #22342e;
+}
+.dashboard-toast-popup .swal2-icon { color: var(--notice-accent); border-color: currentColor; }
+.dashboard-toast-popup .swal2-timer-progress-bar { background: var(--notice-accent); }
+.dashboard-confirm-popup { border-radius: 16px; border-block-start: 5px solid var(--notice-accent); }
+.dashboard-confirm-popup .swal2-icon { color: var(--notice-accent); border-color: currentColor; }
+.notification-cell { display: flex; align-items: center; gap: .65rem; min-width: 10rem; }
+.notification-cell small { color: var(--notice-accent); font-weight: 800; }
+.notification-symbol { display: inline-grid; place-items: center; flex: 0 0 2rem; width: 2rem; height: 2rem; border-radius: .65rem; background: var(--notice-tint); color: var(--notice-accent); }
+.dashboard-deploy-alert {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-block: 0 .85rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--notice-accent);
+  border-radius: .78rem;
+  background: var(--notice-tint);
+  color: var(--notice-accent);
+}
+.dashboard-deploy-alert strong { flex: 1 1 13rem; font-size: .85rem; }
+#dashboard[data-theme="dark"] .dashboard-deploy-alert { background: #1e3028; color: #d9f8ed; border-color: #477c62; }
+#dashboard[data-theme="dark"] .notification-cell small { color: var(--notice-tint); }
+body:has(#dashboard[data-theme="dark"]) .swal2-container.dashboard-swal-layer .dashboard-toast-popup,
+body:has(#dashboard[data-theme="dark"]) .dashboard-confirm-popup { background: #1b2a23; color: #e5f5ec; }
+body:has(#dashboard[data-theme="dark"]) .dashboard-toast-popup .swal2-icon,
+body:has(#dashboard[data-theme="dark"]) .dashboard-confirm-popup .swal2-icon { color: var(--notice-tint); }

@@ -75,8 +75,6 @@
 .directory-person { display:flex; align-items:center; gap:9px; }
 .directory-person > span { display:grid; place-items:center; width:32px; height:32px; border-radius:50%; background:var(--table-band); color:var(--table-accent); font-weight:700; }
 #dashboard .directory-mobile { display:block; margin-top:3px; letter-spacing:normal; }
-#dashboard .task-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr)); padding:14px; align-items:end; border:1px solid var(--border-soft); border-radius:10px; background:var(--table-hover); }
-#dashboard .task-form label { min-width:0; }
 #dashboard #team-dialog-title {grid-column:1/-1;}
 #dashboard dialog[aria-labelledby="team-dialog-title"] form {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
 #dashboard dialog[aria-labelledby="team-dialog-title"] :is(.quick-actions,[role="status"]) {grid-column:1/-1;margin:0;}

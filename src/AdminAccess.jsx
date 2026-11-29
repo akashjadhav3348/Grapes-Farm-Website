@@ -48,10 +48,10 @@ function HostedAccess({ content, onChange, ready }) {
 
         // The explicit login route always requires a fresh form submission.
         const onLoginPage = window.location.pathname.replace(/\/$/, '') === '/login';
-        const nextUser = !onLoginPage && result?.role === 'admin' ? result : null;
+        const nextUser = !onLoginPage && ['admin', 'user'].includes(result?.role) ? result : null;
         // CHANGE #3 — keep the same reference if it's the same admin
         const prev = userRef.current;
-        const same = prev && nextUser && (prev.id ?? prev.email) === (nextUser.id ?? nextUser.email);
+        const same = prev && nextUser && prev.id === nextUser.id && prev.name === nextUser.name && prev.role === nextUser.role;
         setUser(same ? prev : nextUser);
       } catch {
         if (!active) return;
@@ -100,14 +100,14 @@ function HostedAccess({ content, onChange, ready }) {
         body: JSON.stringify({ email, password }),
       });
       const result = await response.json().catch(() => null);
-      if (!response.ok || result?.role !== 'admin') throw new Error('Sign in failed');
+      if (!response.ok || !['admin', 'user'].includes(result?.role)) throw new Error('Sign in failed');
 
       leaveDeviceMode();
       setPassword('');
 
       // CHANGE #6 — normalize the URL *before* mounting Admin so its
       // sectionFromLocation() reads the right path on first render.
-      const path = window.location.pathname.startsWith('/admin/')
+      const path = result.role === 'admin' && window.location.pathname.startsWith('/admin/')
         ? window.location.pathname + window.location.search
         : '/admin';
       window.history.replaceState({ adminSection: null }, '', path);
@@ -118,6 +118,21 @@ function HostedAccess({ content, onChange, ready }) {
     } finally {
       setLoginPending(false);
     }
+  }
+
+  if (user?.role === 'user') {
+    return <main className="login-screen" lang="en">
+      <a href="/" className="login-brand"><strong>Aishwary Farms</strong></a>
+      <section className="login-layout">
+        <div className="login-intro">
+          <p className="login-eyebrow">Your team account</p>
+          <h1>Welcome, {user.name}</h1>
+          <p>Signed in as a team member.</p>
+          <button type="button" className="pill primary" onClick={logout}>Sign out</button>
+          {logoutError && <p role="alert">Sign-out failed. Try again.</p>}
+        </div>
+      </section>
+    </main>;
   }
 
   if (user) {

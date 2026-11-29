@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { ProfileAvatar } from './ProfileAvatar.jsx';
 
 const NAV_ICONS = {
   overview: 'bi-grid-1x2',
@@ -8,8 +9,8 @@ const NAV_ICONS = {
   gallery: 'bi-images',
   'family-tree': 'bi-diagram-3',
   members: 'bi-person-vcard',
-  family: 'bi-person-hearts',
   team: 'bi-people',
+  inquiries: 'bi-envelope-paper',
   tasks: 'bi-calendar-check',
   notifications: 'bi-bell',
   activity: 'bi-activity',
@@ -26,8 +27,8 @@ const NAV_ICON_COLORS = {
   gallery: '#73c9ef',
   'family-tree': '#c1a0f4',
   members: '#7fc8ff',
-  family: '#f3a5c1',
   team: '#87d7cf',
+  inquiries: '#93c5fd',
   tasks: '#ffd166',
   notifications: '#ff9389',
   activity: '#73d7c4',
@@ -36,13 +37,15 @@ const NAV_ICON_COLORS = {
   visit: '#83c9ef',
 };
 
-export function AdminSidebar({ open, collapsed, sections, active, onNavigate, onClose, profileName, t }) {
+export function AdminSidebar({ open, collapsed, sections, active, onNavigate, onClose, profileName, profilePhoto, t }) {
   return <>
     {open && <button className="dashboard-overlay lg:hidden" aria-label="Close navigation" onClick={onClose} />}
     <aside data-open={open} data-collapsed={collapsed} className="admin-sidebar">
       <div className="sidebar-brand">
-        <span aria-hidden="true" className="sidebar-logo"><i className="bi bi-flower1" /></span>
-        <div><strong>{t('ऐश्वर्य फार्म्स')}</strong><small>Admin panel</small></div>
+        <span className="sidebar-farm-brand" role="img" aria-label="Aishwary Farms">
+          <img className="sidebar-vineyard-banner" src={`${import.meta.env.BASE_URL}assets/Logo/AishwaryBanner.png`} alt="" />
+          <img className="sidebar-compact-brand" src={`${import.meta.env.BASE_URL}assets/Logo/Aishwary.png`} alt="" />
+        </span>
         <button className="sidebar-close lg:hidden" type="button" aria-label="Close menu" onClick={onClose}><i className="bi bi-x-lg" /></button>
       </div>
       <nav id="admin-sections" className="sidebar-navigation" aria-label={t('एडिटरचे विभाग')}>
@@ -58,13 +61,13 @@ export function AdminSidebar({ open, collapsed, sections, active, onNavigate, on
             type="button"
             onClick={() => onNavigate(id)}
           >
-            <i className={`bi ${NAV_ICONS[id] || 'bi-circle'} menu-symbol`} style={{ color: NAV_ICON_COLORS[id] || '#c6dfd0' }} aria-hidden="true" />
+            <i className={`bi ${NAV_ICONS[id] || 'bi-circle'} menu-symbol`} aria-hidden="true" />
             <span>{translated}</span>
           </button>;
         })}
       </nav>
       <div className="sidebar-footer">
-        <span className="sidebar-live-dot" />
+        <ProfileAvatar name={profileName} photo={profilePhoto} className="sidebar-avatar" />
         <span className="sidebar-profile">
           <strong>{profileName || 'Administrator'}</strong>
           <small>Family administrator</small>
@@ -74,11 +77,78 @@ export function AdminSidebar({ open, collapsed, sections, active, onNavigate, on
   </>;
 }
 
+function ProfileDropdown({ profileName, profilePhoto, unreadCount, navigate, onLogout, t }) {
+  const [expanded, setExpanded] = useState(false);
+  const dropdown = useRef(null);
+  const trigger = useRef(null);
+
+  useEffect(() => {
+    if (!expanded) return;
+    function dismissOutside(event) {
+      if (!dropdown.current?.contains(event.target)) setExpanded(false);
+    }
+    document.addEventListener('pointerdown', dismissOutside);
+    return () => document.removeEventListener('pointerdown', dismissOutside);
+  }, [expanded]);
+
+  function close() {
+    trigger.current?.focus();
+    setExpanded(false);
+  }
+
+  function openSection(section) {
+    close();
+    navigate(section);
+  }
+
+  return <div className="toolbar-profile-dropdown" ref={dropdown}
+    onBlur={(event) => {
+      if (!event.currentTarget.contains(event.relatedTarget)) setExpanded(false);
+    }}
+    onKeyDown={(event) => {
+      if (expanded && event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }
+    }}>
+    <button ref={trigger} className="toolbar-avatar toolbar-profile toolbar-profile-trigger" type="button"
+      aria-label="Profile menu" aria-expanded={expanded} aria-controls="dashboard-profile-dropdown"
+      onClick={() => setExpanded((value) => !value)}>
+      <ProfileAvatar name={profileName} photo={profilePhoto} />
+      <span className="toolbar-profile-name">{profileName}</span>
+      <i className="bi bi-chevron-down toolbar-profile-chevron" aria-hidden="true" />
+    </button>
+    <div id="dashboard-profile-dropdown" className="dashboard-profile-dropdown" hidden={!expanded}>
+      <div className="dashboard-profile-identity">
+        <ProfileAvatar name={profileName} photo={profilePhoto} />
+        <strong>{profileName || 'Administrator'}</strong>
+      </div>
+      <div className="dashboard-profile-group">
+        <button type="button" onClick={() => openSection('profile')}><i className="bi bi-person-circle" aria-hidden="true" /><span>{t('My profile')}</span></button>
+        <button type="button" onClick={() => openSection('settings')}><i className="bi bi-sliders" aria-hidden="true" /><span>{t('Settings')}</span></button>
+        <button type="button" onClick={() => openSection('notifications')}>
+          <i className="bi bi-bell" aria-hidden="true" /><span>{t('Notifications')}</span>
+          {unreadCount > 0 && <small className="profile-unread">{unreadCount} unread</small>}
+        </button>
+      </div>
+      <div className="dashboard-profile-group">
+        <a href="/" target="_blank" rel="noopener" onClick={close}><i className="bi bi-box-arrow-up-right" aria-hidden="true" /><span>{t('मुख्य साइट')}</span></a>
+        <button type="button" className="dashboard-profile-signout" onClick={() => { close(); void onLogout(); }}>
+          <i className="bi bi-box-arrow-right" aria-hidden="true" /><span>{t('Sign out')}</span>
+        </button>
+      </div>
+    </div>
+  </div>;
+}
+
 export function AdminTopbar({
   open, setOpen, collapsed, onToggleCollapsed, search, setSearch,
-  unreadCount, theme, toggleTheme, profileName, navigate, onLogout, t,
+  unreadCount, theme, toggleTheme, profileName, profilePhoto, navigate, onLogout, t,
 }) {
   const searchInput = useRef(null);
+  const mobileToggle = useRef(null);
+  const dark = theme === 'dark';
 
   useEffect(() => {
     function onShortcut(event) {
@@ -91,6 +161,18 @@ export function AdminTopbar({
     return () => window.removeEventListener('keydown', onShortcut);
   }, []);
 
+  useEffect(() => {
+    if (!open) return;
+    function closeOnEscape(event) {
+      if (event.key === 'Escape' && mobileToggle.current?.offsetWidth) {
+        setOpen(false);
+        mobileToggle.current.focus();
+      }
+    }
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [open, setOpen]);
+
   return <header className="dashboard-topbar">
     <button
       className="sidebar-collapse-button"
@@ -101,7 +183,7 @@ export function AdminTopbar({
     >
       <i className={`bi ${collapsed ? 'bi-layout-sidebar' : 'bi-layout-sidebar-inset'}`} aria-hidden="true" />
     </button>
-    <button className="mobile-menu-button lg:hidden" type="button" aria-label="Sections" aria-expanded={open} aria-controls="admin-sections" onClick={() => setOpen(!open)}>
+    <button ref={mobileToggle} className="mobile-menu-button lg:hidden" type="button" aria-label="Sections" aria-expanded={open} aria-controls="admin-sections" onClick={() => setOpen(!open)}>
       <i className="bi bi-list" /><span>Sections</span>
     </button>
     <label className="dashboard-search">
@@ -119,21 +201,12 @@ export function AdminTopbar({
       <span className="toolbar-language" aria-label="Current language: English">
         <i className="bi bi-globe2" aria-hidden="true" /><span>English</span>
       </span>
-      <button className="toolbar-circle" type="button" aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'} onClick={() => navigate('notifications')}>
-        <i className="bi bi-bell" />{unreadCount > 0 && <span className="unread-dot" aria-hidden="true" />}
+      <button className="toolbar-circle theme-toggle" type="button" aria-label={`Switch to ${dark ? 'light' : 'dark'} theme`}
+        aria-pressed={dark} onClick={toggleTheme}>
+        <i className={`bi ${dark ? 'bi-sun' : 'bi-moon-stars'}`} aria-hidden="true" />
       </button>
-      <button className="toolbar-circle theme-toggle" type="button" aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`} aria-pressed={theme === 'dark'} onClick={toggleTheme}>
-        <i className={`bi ${theme === 'dark' ? 'bi-sun' : 'bi-moon-stars'}`} />
-      </button>
-      <button className="toolbar-avatar" type="button" aria-label="Manage profile" onClick={() => navigate('profile')}>
-        {profileName?.trim()?.slice(0, 1).toUpperCase() || 'A'}
-      </button>
-      <a className="toolbar-link" aria-label={t('मुख्य साइट')} href="/" target="_blank" rel="noopener">
-        <i className="bi bi-box-arrow-up-right" aria-hidden="true" /><span>{t('मुख्य साइट')}</span>
-      </a>
-      <button className="toolbar-link toolbar-signout" aria-label={t('Sign out')} type="button" onClick={onLogout}>
-        <i className="bi bi-box-arrow-right" aria-hidden="true" /><span>{t('Sign out')}</span>
-      </button>
+      <ProfileDropdown profileName={profileName} profilePhoto={profilePhoto}
+        unreadCount={unreadCount} navigate={navigate} onLogout={onLogout} t={t} />
     </div>
   </header>;
 }
@@ -163,8 +236,9 @@ export function DashboardMetrics({ metrics }) {
 
 export default function AdminLayout({
   lang, theme, section, menuOpen, setMenuOpen, sidebarCollapsed, setSidebarCollapsed,
-  sections, navigate, search, setSearch, unreadCount, toggleTheme, profileName,
+  sections, navigate, search, setSearch, unreadCount, toggleTheme, profileName, profilePhoto,
   onLogout, logoutError, themeWarning, title, metrics, showMetrics, t, children,
+  netlifyAlert, dismissNetlifyAlert,
 }) {
   return <main lang={lang} aria-labelledby="admin-title" id="dashboard" data-theme={theme} data-section={section}>
     <div className="admin-shell" data-sidebar-collapsed={sidebarCollapsed}>
@@ -174,6 +248,7 @@ export default function AdminLayout({
         sections={sections}
         active={section}
         profileName={profileName}
+        profilePhoto={profilePhoto}
         onNavigate={(id) => { navigate(id); setMenuOpen(false); }}
         onClose={() => setMenuOpen(false)}
         t={t}
@@ -190,12 +265,19 @@ export default function AdminLayout({
           theme={theme}
           toggleTheme={toggleTheme}
           profileName={profileName}
+          profilePhoto={profilePhoto}
           navigate={navigate}
           onLogout={onLogout}
           t={t}
         />
         {logoutError && <p role="alert" className="dashboard-alert error">{t('Sign-out failed. Try again.')}</p>}
         {themeWarning && <p role="status" className="dashboard-alert warning">{themeWarning}</p>}
+        {netlifyAlert && <div className={`dashboard-deploy-alert notice-${netlifyAlert.state === 'failed' ? 'warning' : 'netlify'}`}>
+          <span className="notification-symbol"><i className={`bi ${netlifyAlert.state === 'failed' ? 'bi-cloud-slash' : 'bi-cloud-arrow-up'}`} aria-hidden="true" /></span>
+          <strong role="status">{netlifyAlert.title}</strong>
+          <button className="admin-btn" type="button" onClick={() => { dismissNetlifyAlert(); navigate('activity'); }}>View deployment</button>
+          <button className="admin-btn" type="button" aria-label="Dismiss Netlify alert" onClick={dismissNetlifyAlert}><i className="bi bi-x-lg" aria-hidden="true" /></button>
+        </div>}
         {section !== 'overview' && <AdminPageHeader title={title} profileName={profileName} section={section} />}
         {showMetrics && <DashboardMetrics metrics={metrics} />}
         <div className="admin-page-content">{children}</div>

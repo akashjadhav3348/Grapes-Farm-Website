@@ -1,0 +1,411 @@
+/* ============================================================
+   DASHBOARD — PROFILE & SIDEBAR STYLES
+   Organized by: Base → Layout → Components → Responsive
+   ============================================================ */
+
+/* ---------- 1. PROFILE FORM CONTAINER ---------- */
+#dashboard .profile-form {
+  max-width: 860px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  background: #fff;
+  padding: 24px;
+  border-radius: 12px;
+  box-shadow: 0 1px 6px rgba(33, 84, 51, 0.08); /* Replaced hex with rgba for better blending */
+}
+
+/* Fix for form fields container */
+#dashboard .profile-form-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+/* ---------- 2. PROFILE COVER IMAGE ---------- */
+#dashboard .overview-brand-banner {
+  margin: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e7efdd;
+  border: 1px solid var(--border);
+}
+#dashboard .overview-brand-banner img { display:block; width:100%; height:auto; }
+#dashboard .overview-brand-banner figcaption {
+  display: none;
+  padding: 9px 12px;
+  background: #194832;
+  color: #fff;
+  font-size: .82rem;
+}
+@media (max-width: 600px) {
+  #dashboard .overview-brand-banner figcaption { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; }
+}
+
+#dashboard .profile-cover {
+  overflow: hidden;
+  border-radius: 12px;
+  background: #e7efdd;
+}
+
+#dashboard .profile-cover img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 1;
+  object-fit: contain;
+}
+
+/* ---------- 3. WORKSPACE AVATAR (shared base) ---------- */
+#dashboard .workspace-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e4f3e7;
+  color: #145c39;
+  font-weight: 800;
+}
+
+#dashboard .workspace-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Specific avatar sizes per context */
+#dashboard .profile-avatar.workspace-avatar { font-size: 1.8rem; }
+#dashboard .sidebar-avatar.workspace-avatar { font-size: 0.9rem; }
+#dashboard .toolbar-profile .workspace-avatar  { font-size: 0.75rem; }
+
+/* ---------- 4. PROFILE IDENTITY HEADER ---------- */
+#dashboard .profile-identity {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #edf6ef;
+}
+
+#dashboard .profile-identity .profile-avatar {
+  width: 76px;
+  height: 76px;
+  margin: 0;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 12px rgba(33, 84, 51, 0.15);
+}
+
+#dashboard .profile-identity-text h3 {
+  font-size: 1.3rem;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#dashboard .profile-identity-text p {
+  margin: 4px 0 0;
+  color: #4a6b58;
+}
+
+/* ---------- 5. PROFILE FORM ROWS & INPUTS ---------- */
+#dashboard .profile-form-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#dashboard .profile-form-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: #1e5139;
+}
+
+#dashboard .profile-form-input {
+  width: 100%;
+  min-width: 0; /* Prevents grid/flex blowout */
+  padding: 10px 12px;
+  border: 1px solid rgba(6, 78, 59, 0.15);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: #fff;
+  color: #0f172a;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+#dashboard .profile-form-input:focus {
+  outline: none;
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.15);
+}
+
+/* ---------- 6. PROFILE PHOTO ACTIONS ---------- */
+#dashboard .profile-photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+#dashboard .profile-photo-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  cursor: pointer;
+}
+
+#dashboard .profile-photo-actions input[type="file"] {
+  display: none; /* Hide the native file input, rely on the label */
+}
+
+#dashboard .profile-photo-status {
+  font-size: 0.85rem;
+  color: #4a6b58;
+}
+
+/* ---------- 7. FORM ACTIONS FOOTER ---------- */
+#dashboard .profile-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #edf6ef;
+}
+
+#dashboard .profile-form-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: #6b7280;
+}
+
+#dashboard .profile-form-error {
+  color: #b91c1c;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+/* ---------- 8. SIDEBAR FARM BRAND ---------- */
+#dashboard .sidebar-farm-brand {
+  display: grid;
+  place-items: center;
+  width: min(100%, 155px);
+  padding: 4px 7px;
+  border-radius: 8px;
+  background: #fffef7;
+}
+
+#dashboard .sidebar-farm-brand img {
+  width: 100%;
+  height: auto;
+  max-height: 55px;
+  object-fit: contain;
+}
+
+/* ---------- 9. SIDEBAR FOOTER ---------- */
+#dashboard .sidebar-footer {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+#dashboard .sidebar-avatar {
+  width: 36px;
+  height: 36px;
+  color: #145c39;
+}
+
+#dashboard .admin-sidebar .sidebar-profile small { white-space: normal; line-height: 1.3; }
+
+/* ---------- 10. TOOLBAR PROFILE (top bar chip) ---------- */
+#dashboard .toolbar-profile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  padding: 2px 7px 2px 2px;
+  background: #edf6ef;
+  color: #1e5139;
+  border-radius: 999px;
+}
+
+#dashboard .toolbar-profile .workspace-avatar {
+  width: 26px;
+  height: 26px;
+}
+
+#dashboard .toolbar-profile-name {
+  max-width: 107px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.77rem;
+}
+
+/* ============================================================
+   11. RESPONSIVE BEHAVIOR
+   ============================================================ */
+
+/* --- Tablet / Desktop: Label and Input side-by-side --- */
+@media (min-width: 640px) {
+  #dashboard .profile-form-row {
+    display: grid;
+    grid-template-columns: 160px 1fr; /* Fixed label width, flexible input */
+    align-items: start;
+    gap: 16px;
+  }
+
+  #dashboard .profile-form-label {
+    padding-top: 10px; /* Align label text with the input text */
+  }
+}
+
+/* --- Tablet / small laptop: collapse toolbar name --- */
+@media (max-width: 1050px) {
+  #dashboard .toolbar-profile-name {
+    display: none;
+  }
+
+  #dashboard .toolbar-profile {
+    padding: 2px;
+  }
+}
+
+/* --- Desktop: sidebar collapsed state --- */
+@media (min-width: 1024px) {
+  #dashboard .admin-sidebar[data-collapsed="true"] .sidebar-footer {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* --- Small phones: stack identity & shrink avatar --- */
+@media (max-width: 600px) {
+  #dashboard .profile-form {
+    padding: 16px; /* Tighter padding on mobile */
+  }
+
+  #dashboard .profile-identity {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  #dashboard .profile-identity .profile-avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  #dashboard .profile-identity-text h3 {
+    font-size: 1.15rem;
+  }
+
+  #dashboard .profile-photo-actions {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}
+
+/* --- Very small phones: tighten toolbar chip --- */
+@media (max-width: 400px) {
+  #dashboard .toolbar-profile {
+    gap: 4px;
+  }
+
+  #dashboard .toolbar-profile .workspace-avatar {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+/* ---------- 12. ACCESSIBILITY: reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  #dashboard .profile-cover img,
+  #dashboard .workspace-avatar img,
+  #dashboard .sidebar-farm-brand img,
+  #dashboard .profile-form-input {
+    transition: none;
+  }
+}
+
+/* Account actions */
+.toolbar-profile-dropdown { position: relative; }
+#dashboard .toolbar-profile-trigger { min-height: 34px; padding-inline: 3px 9px; }
+.toolbar-profile-chevron { font-size: .65rem; transition: transform .18s ease; }
+.toolbar-profile-trigger[aria-expanded="true"] .toolbar-profile-chevron { transform: rotate(180deg); }
+
+.dashboard-profile-dropdown {
+  --profile-menu-surface: #fff;
+  --profile-menu-border: #dbe8df;
+  --profile-menu-ink: #203a2b;
+  --profile-menu-muted: #4e6858;
+  --profile-menu-hover: #eff8f1;
+  --profile-menu-accent: #236b45;
+  --profile-menu-danger: #a72d3d;
+  position: absolute;
+  z-index: 1;
+  inset-block-start: calc(100% + 10px);
+  inset-inline-end: 0;
+  width: min(17rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 90px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--profile-menu-border);
+  border-radius: 14px;
+  background: var(--profile-menu-surface);
+  color: var(--profile-menu-ink);
+  box-shadow: 0 14px 35px #13332926;
+}
+.dashboard-profile-dropdown[hidden] { display: none; }
+.dashboard-profile-identity { display: flex; align-items: center; gap: 10px; padding: 12px; background: var(--profile-menu-hover); }
+.dashboard-profile-identity .workspace-avatar { flex: none; width: 36px; height: 36px; }
+.dashboard-profile-identity strong { font-size: .88rem; overflow-wrap: anywhere; }
+.dashboard-profile-group { padding: 4px; border-top: 1px solid var(--profile-menu-border); }
+#dashboard .dashboard-profile-group > :is(button, a) {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 39px;
+  padding: 6px 9px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--profile-menu-ink);
+  text-align: start;
+  font-size: .8rem;
+  font-weight: 650;
+  text-decoration: none;
+}
+#dashboard .dashboard-profile-group > :is(button, a):hover { background: var(--profile-menu-hover); }
+#dashboard .dashboard-profile-group > :is(button, a):focus-visible { outline-offset: -2px; }
+.dashboard-profile-group i { color: var(--profile-menu-accent); font-size: .92rem; }
+.dashboard-profile-group small { color: var(--profile-menu-muted); font-size: .72rem; }
+.profile-unread { padding: 2px 6px; border-radius: 12px; background: var(--profile-menu-hover); }
+#dashboard .dashboard-profile-group > .dashboard-profile-signout,
+.dashboard-profile-signout i { color: var(--profile-menu-danger); }
+
+#dashboard[data-theme="dark"] .toolbar-profile-trigger { background: #20382d; color: #d1f3df; }
+#dashboard[data-theme="dark"] .dashboard-profile-dropdown {
+  --profile-menu-surface: #182820;
+  --profile-menu-border: #354f41;
+  --profile-menu-ink: #e3f2e8;
+  --profile-menu-muted: #b7cfc0;
+  --profile-menu-hover: #23392d;
+  --profile-menu-accent: #9be0b5;
+  --profile-menu-danger: #ffaab4;
+}
+@media (max-width: 600px) {
+  #dashboard .dashboard-profile-group > :is(button, a) { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toolbar-profile-chevron { transition: none; }
+}

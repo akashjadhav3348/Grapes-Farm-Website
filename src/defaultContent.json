@@ -1,0 +1,686 @@
+{
+  "version": 1,
+  "hero": {
+    "eyebrow": "ऐश्वर्य फार्म्स · कुंभारी, महाराष्ट्र",
+    "title": "आमची माती,",
+    "accent": "आमचा अभिमान",
+    "description": "कुंभारीतली जाधव कुटुंबाची १० एकर शेती. आमच्या द्राक्षबागेची, इतर पिकांची आणि शेती सांभाळणाऱ्या कुटुंबाची ओळख.",
+    "image": "farm/73.jpg",
+    "caption": "ऐश्वर्य फार्म्सची द्राक्षबाग",
+    "acres": [
+      "10",
+      "7",
+      "3"
+    ]
+  },
+  "farm": {
+    "title": "कुंभारीतली आमची शेती",
+    "description": "एकूण १० एकरांपैकी ७ एकरांवर द्राक्षबाग आहे. उरलेल्या ३ एकरांत गहू, टोमॅटो आणि कांदा पिकवतो. शेतातील सर्व प्लॉट्सचं व्यवस्थापन सचिन मधुकर जाधव पाहतात.",
+    "image": "farm/78.jpg",
+    "varieties": [
+      "Thompson Seedless",
+      "RK",
+      "SSN",
+      "ARRA",
+      "Sahyadri Crimson"
+    ]
+  },
+  "cropTitle": "आमच्या शेतात काय पिकतं?",
+  "familyTitle": "जाधव कुटुंबाचा वंशवृक्ष",
+  "familyLabels": {},
+  "crops": [
+    {
+      "id": "crop-0",
+      "english": "Grapes",
+      "name": "द्राक्षं",
+      "photo": "farm/56.jpg",
+      "alt": "ऐश्वर्य फार्म्सच्या वेलीवरचे हिरवे द्राक्षांचे घड",
+      "description": "सात एकरांत, वेगवेगळ्या प्लॉट्समध्ये द्राक्षांच्या वाणांची लागवड."
+    },
+    {
+      "id": "crop-1",
+      "english": "Wheat",
+      "name": "गहू",
+      "photo": "crops/wheat.jpg",
+      "alt": "शेतात पिकलेल्या गव्हाच्या ओंब्या",
+      "description": "द्राक्षबागेसोबत घेतलं जाणारं आमचं धान्यपीक.",
+      "illustrative": true
+    },
+    {
+      "id": "crop-2",
+      "english": "Tomatoes",
+      "name": "टोमॅटो",
+      "photo": "crops/tomatoes.jpg",
+      "alt": "झाडावरचे लाल आणि हिरवे टोमॅटो",
+      "description": "शेतातील भाजीपाला पिकांपैकी एक.",
+      "illustrative": true
+    },
+    {
+      "id": "crop-3",
+      "english": "Onions",
+      "name": "कांदा",
+      "photo": "crops/onions.jpg",
+      "alt": "शेतात काढलेले लाल कांदे",
+      "description": "गहू आणि टोमॅटोसह उरलेल्या क्षेत्रात घेतलं जाणारं पीक.",
+      "illustrative": true
+    }
+  ],
+  "galleryTitle": "पालवीपासून तोडणीपर्यंत",
+  "galleryDescription": "नवी पालवी, वेलीवरचे घड आणि तोडणीनंतरची क्रेट्स. शेतातले खरे फोटो आणि व्हिडिओ.",
+  "gallery": [
+    {
+      "id": "gallery-0",
+      "label": "नवी पालवी",
+      "description": "द्राक्षवेलीची नवी पालवी",
+      "items": [
+        {
+          "id": "28",
+          "src": "farm/28.jpg",
+          "thumb": "thumb/28.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "19",
+          "src": "farm/19.jpg",
+          "thumb": "thumb/19.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "30",
+          "src": "farm/30.jpg",
+          "thumb": "thumb/30.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "21",
+          "src": "farm/21.jpg",
+          "thumb": "thumb/21.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "44",
+          "src": "farm/44.jpg",
+          "thumb": "thumb/44.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "25",
+          "src": "farm/25.jpg",
+          "thumb": "thumb/25.jpg",
+          "caption": "",
+          "video": false
+        }
+      ]
+    },
+    {
+      "id": "gallery-1",
+      "label": "वेलींची वाढ",
+      "description": "द्राक्षबागेतल्या वेलींच्या रांगा",
+      "items": [
+        {
+          "id": "22",
+          "src": "farm/22.jpg",
+          "thumb": "thumb/22.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "57",
+          "src": "farm/57.jpg",
+          "thumb": "thumb/57.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "72",
+          "src": "farm/72.jpg",
+          "thumb": "thumb/72.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "13",
+          "src": "farm/13.jpg",
+          "thumb": "thumb/13.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "17",
+          "src": "farm/17.jpg",
+          "thumb": "thumb/17.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "20",
+          "src": "farm/20.jpg",
+          "thumb": "thumb/20.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "27",
+          "src": "farm/27.jpg",
+          "thumb": "thumb/27.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "58",
+          "src": "farm/58.jpg",
+          "thumb": "thumb/58.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "62",
+          "src": "farm/62.jpg",
+          "thumb": "thumb/62.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "63",
+          "src": "farm/63.jpg",
+          "thumb": "thumb/63.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "66",
+          "src": "farm/66.jpg",
+          "thumb": "thumb/66.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "69",
+          "src": "farm/69.jpg",
+          "thumb": "thumb/69.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "71",
+          "src": "farm/71.jpg",
+          "thumb": "thumb/71.jpg",
+          "caption": "",
+          "video": false
+        }
+      ]
+    },
+    {
+      "id": "gallery-2",
+      "label": "वेलीवरचे घड",
+      "description": "वेलीवरचे द्राक्षांचे घड",
+      "items": [
+        {
+          "id": "67",
+          "src": "farm/67.jpg",
+          "thumb": "thumb/67.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "45",
+          "src": "farm/45.jpg",
+          "thumb": "thumb/45.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "56",
+          "src": "farm/56.jpg",
+          "thumb": "thumb/56.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "42",
+          "src": "farm/42.jpg",
+          "thumb": "thumb/42.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "51",
+          "src": "farm/51.jpg",
+          "thumb": "thumb/51.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "70",
+          "src": "farm/70.jpg",
+          "thumb": "thumb/70.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "06",
+          "src": "farm/06.jpg",
+          "thumb": "thumb/06.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "07",
+          "src": "farm/07.jpg",
+          "thumb": "thumb/07.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "11",
+          "src": "farm/11.jpg",
+          "thumb": "thumb/11.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "14",
+          "src": "farm/14.jpg",
+          "thumb": "thumb/14.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "15",
+          "src": "farm/15.jpg",
+          "thumb": "thumb/15.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "18",
+          "src": "farm/18.jpg",
+          "thumb": "thumb/18.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "31",
+          "src": "farm/31.jpg",
+          "thumb": "thumb/31.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "34",
+          "src": "farm/34.jpg",
+          "thumb": "thumb/34.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "36",
+          "src": "farm/36.jpg",
+          "thumb": "thumb/36.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "37",
+          "src": "farm/37.jpg",
+          "thumb": "thumb/37.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "38",
+          "src": "farm/38.jpg",
+          "thumb": "thumb/38.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "40",
+          "src": "farm/40.jpg",
+          "thumb": "thumb/40.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "46",
+          "src": "farm/46.jpg",
+          "thumb": "thumb/46.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "47",
+          "src": "farm/47.jpg",
+          "thumb": "thumb/47.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "48",
+          "src": "farm/48.jpg",
+          "thumb": "thumb/48.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "49",
+          "src": "farm/49.jpg",
+          "thumb": "thumb/49.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "50",
+          "src": "farm/50.jpg",
+          "thumb": "thumb/50.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "52",
+          "src": "farm/52.jpg",
+          "thumb": "thumb/52.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "53",
+          "src": "farm/53.jpg",
+          "thumb": "thumb/53.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "54",
+          "src": "farm/54.jpg",
+          "thumb": "thumb/54.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "59",
+          "src": "farm/59.jpg",
+          "thumb": "thumb/59.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "60",
+          "src": "farm/60.jpg",
+          "thumb": "thumb/60.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "61",
+          "src": "farm/61.jpg",
+          "thumb": "thumb/61.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "64",
+          "src": "farm/64.jpg",
+          "thumb": "thumb/64.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "65",
+          "src": "farm/65.jpg",
+          "thumb": "thumb/65.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "73",
+          "src": "farm/73.jpg",
+          "thumb": "thumb/73.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "75",
+          "src": "farm/75.jpg",
+          "thumb": "thumb/75.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "76",
+          "src": "farm/76.jpg",
+          "thumb": "thumb/76.jpg",
+          "caption": "",
+          "video": false
+        }
+      ]
+    },
+    {
+      "id": "gallery-3",
+      "label": "तोडणी व पॅकिंग",
+      "description": "तोडलेली द्राक्षं आणि क्रेट्स",
+      "items": [
+        {
+          "id": "55",
+          "src": "farm/55.jpg",
+          "thumb": "thumb/55.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "08",
+          "src": "farm/08.jpg",
+          "thumb": "thumb/08.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "43",
+          "src": "farm/43.jpg",
+          "thumb": "thumb/43.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "10",
+          "src": "farm/10.jpg",
+          "thumb": "thumb/10.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "68",
+          "src": "farm/68.jpg",
+          "thumb": "thumb/68.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "74",
+          "src": "farm/74.jpg",
+          "thumb": "thumb/74.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "04",
+          "src": "farm/04.jpg",
+          "thumb": "thumb/04.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "05",
+          "src": "farm/05.jpg",
+          "thumb": "thumb/05.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "09",
+          "src": "farm/09.jpg",
+          "thumb": "thumb/09.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "16",
+          "src": "farm/16.jpg",
+          "thumb": "thumb/16.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "23",
+          "src": "farm/23.jpg",
+          "thumb": "thumb/23.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "24",
+          "src": "farm/24.jpg",
+          "thumb": "thumb/24.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "26",
+          "src": "farm/26.jpg",
+          "thumb": "thumb/26.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "29",
+          "src": "farm/29.jpg",
+          "thumb": "thumb/29.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "33",
+          "src": "farm/33.jpg",
+          "thumb": "thumb/33.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "35",
+          "src": "farm/35.jpg",
+          "thumb": "thumb/35.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "39",
+          "src": "farm/39.jpg",
+          "thumb": "thumb/39.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "41",
+          "src": "farm/41.jpg",
+          "thumb": "thumb/41.jpg",
+          "caption": "",
+          "video": false
+        }
+      ]
+    },
+    {
+      "id": "gallery-4",
+      "label": "शेताची दृश्यं",
+      "description": "ऐश्वर्य फार्म्सवरचं इंद्रधनुष्य",
+      "items": [
+        {
+          "id": "78",
+          "src": "farm/78.jpg",
+          "thumb": "thumb/78.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "77",
+          "src": "farm/77.jpg",
+          "thumb": "thumb/77.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "79",
+          "src": "farm/79.jpg",
+          "thumb": "thumb/79.jpg",
+          "caption": "",
+          "video": false
+        },
+        {
+          "id": "80",
+          "src": "farm/80.jpg",
+          "thumb": "thumb/80.jpg",
+          "caption": "",
+          "video": false
+        }
+      ]
+    },
+    {
+      "id": "gallery-5",
+      "label": "व्हिडिओ",
+      "description": "शेतातला व्हिडिओ",
+      "items": [
+        {
+          "id": "01",
+          "src": "farm/01.mp4",
+          "thumb": "",
+          "caption": "",
+          "video": true
+        },
+        {
+          "id": "02",
+          "src": "farm/02.mp4",
+          "thumb": "",
+          "caption": "",
+          "video": true
+        },
+        {
+          "id": "03",
+          "src": "farm/03.mp4",
+          "thumb": "",
+          "caption": "",
+          "video": true
+        },
+        {
+          "id": "12",
+          "src": "farm/12.mp4",
+          "thumb": "",
+          "caption": "",
+          "video": true
+        },
+        {
+          "id": "32",
+          "src": "farm/32.mp4",
+          "thumb": "",
+          "caption": "",
+          "video": true
+        }
+      ]
+    }
+  ],
+  "visit": {
+    "title": "कुंभारीत भेटूया",
+    "address": "Sugar Factory Road, Kumbhari, Ranwad, Maharashtra 422308",
+    "description": "शेताला भेट देण्यापूर्वी किंवा पिकांच्या उपलब्धतेसाठी फोन करा.",
+    "phones": [
+      "072187 94501",
+      "79721 22898",
+      "99607 15879",
+      "98229 80339"
+    ],
+    "security": "शेताच्या सुरक्षेसाठी CCTV कॅमेऱ्यांची व्यवस्था आहे."
+  }
+}

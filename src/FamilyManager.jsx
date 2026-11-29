@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { showDashboardToast, confirmDashboardAction } from './dashboardToast.js';
+import { playNotificationSound } from './dashboardSound.js';
+import { MemberAvatar } from './MemberAvatar.jsx';
 import './family-admin.css';
 
 const emptyFields = {
@@ -62,6 +64,71 @@ function initials(name) {
   return result || '?';                       /* CHANGE #4 — never empty */
 }
 
+// Place spouse groups together, then order each generation by the preceding row.
+function groupGenerations(generations) {
+  const order = new Map();
+  return generations.map((row) => {
+    const remaining = new Map(row.map((member) => [member.id, member]));
+    const branchOrder = (member) => Math.min(...parentIds(member).map((id) => order.get(id) ?? Infinity));
+    const groups = [];
+    for (const member of row) {
+      if (!remaining.delete(member.id)) continue;
+      const group = [member];
+      for (const person of group) {
+        for (const id of spouseIdsOf(person)) {
+          if (!remaining.has(id)) continue;
+          group.push(remaining.get(id));
+          remaining.delete(id);
+        }
+      }
+      group.sort((a, b) => branchOrder(a) - branchOrder(b) || a.name.localeCompare(b.name));
+      groups.push(group);
+    }
+    const groupOrder = (group) => Math.min(...group.map(branchOrder));
+    groups.sort((a, b) => groupOrder(a) - groupOrder(b) || a[0].name.localeCompare(b[0].name));
+    groups.flat().forEach((member, index) => order.set(member.id, index));
+    return groups;
+  });
+}
+
+const CARD_WIDTH = 218;
+const SPOUSE_GAP = 28;
+const BRANCH_GAP = 48;
+const ROW_HEIGHT = 250;
+const groupWidth = (group) => group.length * CARD_WIDTH + Math.max(0, group.length - 1) * SPOUSE_GAP;
+const rowWidth = (row) => row.reduce((sum, group) => sum + groupWidth(group), 0) + Math.max(0, row.length - 1) * BRANCH_GAP;
+
+function relationshipPaths(members, point) {
+  const membersById = new Map(members.map((member) => [member.id, member]));
+  const paths = [];
+  for (const member of members) {
+    const child = point(member.id);
+    if (!child) continue;
+    const parents = parentIds(member);
+    const [a, b] = parents.map(point);
+    const paired = a && b && Math.abs(a.top - b.top) < 3
+      && Math.abs(a.x - b.x) <= CARD_WIDTH + SPOUSE_GAP + 2
+      && spouseIdsOf(membersById.get(parents[0])).includes(parents[1]);
+    const anchors = paired
+      ? [{ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, bottom: Math.max(a.bottom, b.bottom) }]
+      : parents.map(point).filter(Boolean).map((parent) => ({ ...parent, y: parent.bottom }));
+    for (const anchor of anchors) {
+      const middle = (anchor.bottom + child.top) / 2;
+      paths.push({ type: 'parent', d: `M ${anchor.x} ${anchor.y} V ${middle} H ${child.x} V ${child.top}` });
+    }
+    for (const spouseId of spouseIdsOf(member)) {
+      if (member.id > spouseId) continue;
+      const spouse = point(spouseId);
+      if (!spouse) continue;
+      const from = child.x < spouse.x ? child.right : child.left;
+      const to = child.x < spouse.x ? spouse.left : spouse.right;
+      const middle = (from + to) / 2;
+      paths.push({ type: 'spouse', d: `M ${from} ${child.y} C ${middle} ${child.y}, ${middle} ${spouse.y}, ${to} ${spouse.y}` });
+    }
+  }
+  return paths;
+}
+
 function genderLabel(gender) {
   return gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : 'Not specified';
 }
@@ -73,43 +140,37 @@ function escapeSvg(value) {
 }
 
 function familyTreeSvg(members, generations) {
-  const cardWidth = 218;
+  const cardWidth = CARD_WIDTH;
   const cardHeight = 118;
-  const width = Math.max(800, ...generations.map((row) => row.length * 244 + 64));
-  const height = Math.max(220, generations.length * 250 + 70);
+  const grouped = groupGenerations(generations);
+  const width = Math.max(800, ...grouped.map((row) => rowWidth(row) + 64));
+  const height = Math.max(220, generations.length * ROW_HEIGHT);
   const positions = new Map();
-  generations.forEach((row, generationIndex) => {
-    const gap = (width - row.length * cardWidth) / (row.length + 1);
-    row.forEach((member, index) => positions.set(member.id, {
-      x: gap * (index + 1) + cardWidth * index,
-      y: 28 + generationIndex * 250,
-    }));
+  grouped.forEach((row, generationIndex) => {
+    let left = (width - rowWidth(row)) / 2;
+    row.forEach((group) => {
+      group.forEach((member, index) => positions.set(member.id, {
+        x: left + index * (cardWidth + SPOUSE_GAP),
+        y: 58 + generationIndex * ROW_HEIGHT,
+      }));
+      left += groupWidth(group) + BRANCH_GAP;
+    });
   });
-  const links = [];
-  for (const member of members) {
-    const child = positions.get(member.id);
-    if (!child) continue;
-    for (const parentId of parentIds(member)) {
-      const parent = positions.get(parentId);
-      if (!parent) continue;
-      const middle = (parent.y + cardHeight + child.y) / 2;
-      links.push(`<path d="M ${parent.x + cardWidth / 2} ${parent.y + cardHeight} V ${middle} H ${child.x + cardWidth / 2} V ${child.y}" />`);
-    }
-    for (const spouseId of spouseIdsOf(member)) {
-      if (member.id > spouseId) continue;
-      const spouse = positions.get(spouseId);
-      if (!spouse) continue;
-      const left = Math.min(child.x, spouse.x);
-      const right = Math.max(child.x, spouse.x);
-      links.push(`<path class="spouse" d="M ${left + cardWidth} ${child.y + cardHeight / 2} H ${right}" />`);
-    }
-  }
+  const links = relationshipPaths(members, (id) => {
+    const card = positions.get(id);
+    if (!card) return null;
+    return {
+      x: card.x + cardWidth / 2, y: card.y + cardHeight / 2,
+      top: card.y, bottom: card.y + cardHeight, left: card.x, right: card.x + cardWidth,
+    };
+  }).map(({ type, d }) => `<path class="${type}" d="${d}" />`).join('');
+  const labels = grouped.map((_, index) => `<text class="name" x="26" y="${36 + index * ROW_HEIGHT}">Generation ${index + 1}</text>`).join('');
   const cards = generations.flatMap((row, generationIndex) => row.map((member) => {
     const { x, y } = positions.get(member.id);
     const details = `${genderLabel(member.gender)}${member.birthDate ? ` · ${member.birthDate.slice(0, 4)}` : ''} · Generation ${generationIndex + 1}`;
     return `<g><rect x="${x}" y="${y}" width="${cardWidth}" height="${cardHeight}" rx="12" fill="#fff" stroke="#e2e8f0"/><circle cx="${x + 34}" cy="${y + 35}" r="22" fill="#eff6ff"/><text x="${x + 34}" y="${y + 40}" text-anchor="middle" class="initials">${escapeSvg(initials(member.name))}</text><text x="${x + 66}" y="${y + 31}" class="name">${escapeSvg(String(member.name).slice(0, 25))}</text><text x="${x + 66}" y="${y + 51}" class="detail">${escapeSvg(details)}</text><text x="${x + 18}" y="${y + 88}" class="detail">${escapeSvg(member.profession || member.status || 'Family member')}</text></g>`;
   })).join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>Family tree</title><style>text{font-family:Arial,sans-serif}.name{font-size:13px;font-weight:700;fill:#17365d}.detail{font-size:10px;fill:#64748b}.initials{font-size:12px;font-weight:700;fill:#2563eb}path{fill:none;stroke:#8c9add;stroke-width:2}.spouse{stroke:#edaa6a;stroke-dasharray:6 5}</style>${links.join('')}${cards}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><title>Family tree</title><style>text{font-family:Arial,sans-serif}.name{font-size:13px;font-weight:700;fill:#17365d}.detail{font-size:10px;fill:#64748b}.initials{font-size:12px;font-weight:700;fill:#2563eb}path{fill:none;stroke:#6ea87d;stroke-width:2}.spouse{stroke:#d6a33e;stroke-dasharray:6 5}</style>${links}${labels}${cards}</svg>`;
 }
 
 /* CHANGE #5 — guard id */
@@ -142,7 +203,7 @@ async function requestFamily(method = 'GET', body) {
         PATCH: 'Family member updated',
         DELETE: 'Family member deleted',
       }[method] || 'Family changes saved';
-      void showDashboardToast('success', successTitle);
+      void showDashboardToast('success', successTitle, { kind: { POST: 'save', PATCH: 'edit', DELETE: 'delete' }[method] ?? 'save' });
     }
     return result;
   } catch (error) {
@@ -365,7 +426,11 @@ function AddMemberDialog({ open, onClose, family, initialParentId, initialGender
             const file = event.target.files?.[0];
             event.target.value = '';
             if (!file) return;
-            try { update('photo', await fileAsDataURL(file)); setError(''); } catch (photoError) { setError(photoError.message); }
+            try {
+              update('photo', await fileAsDataURL(file));
+              setError('');
+              playNotificationSound('upload');
+            } catch (photoError) { setError(photoError.message); }
           }} /></label>
           {fields.photo && <div className="family-photo-control"><img src={fields.photo} alt="Selected member" /><button className="family-text-button" type="button" onClick={() => update('photo', '')}>Remove photo</button></div>}
           <label>Notes<textarea maxLength={2000} rows="3" value={fields.notes} onChange={(event) => update('notes', event.target.value)} /></label>
@@ -505,7 +570,7 @@ function MemberDetails({ member, members, onBack, onOpen, onUpdate, onDelete, on
         </div>
       </div>
       <div className="family-detail-hero">
-        {member.photo ? <img src={member.photo} alt={member.name} /> : <span aria-hidden="true">{initials(member.name)}</span>}
+        <MemberAvatar member={member} />
         <div><p className="family-eyebrow">Member details</p><h2>{member.name}</h2><p>{genderLabel(member.gender)}{member.birthDate ? ` · Born ${member.birthDate}` : ''}</p></div>
       </div>
       {editing === 'details' ? <form className="family-detail-form" onSubmit={save}>
@@ -518,9 +583,13 @@ function MemberDetails({ member, members, onBack, onOpen, onUpdate, onDelete, on
           const file = event.target.files?.[0];
           event.target.value = '';
           if (!file) return;
-          try { setFields({ ...fields, photo: await fileAsDataURL(file) }); setError(''); } catch (photoError) { setError(photoError.message); }
+          try {
+            setFields({ ...fields, photo: await fileAsDataURL(file) });
+            setError('');
+            playNotificationSound('upload');
+          } catch (photoError) { setError(photoError.message); }
         }} /></label>
-        <button className="family-button family-button-primary" disabled={saving}>{saving ? 'Saving…' : 'Save details'}</button>
+        <button className="family-button family-button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save details'}</button>
       </form> : <dl className="family-detail-facts">
         <div><dt><i className="bi bi-briefcase" aria-hidden="true" /> Profession</dt><dd>{member.profession || 'Not recorded'}</dd></div>
         <div><dt><i className="bi bi-journal-text" aria-hidden="true" /> Notes</dt><dd>{member.notes || 'No notes yet.'}</dd></div>
@@ -537,13 +606,13 @@ function MemberDetails({ member, members, onBack, onOpen, onUpdate, onDelete, on
         {editing === 'parents' ? <form className="family-detail-form" onSubmit={saveParents}>
           <ParentPicker label="Father" members={members} value={fields.fatherId ?? ''} excludeId={member.id} onChange={(value) => setFields({ ...fields, fatherId: value })} />
           <ParentPicker label="Mother" members={members} value={fields.motherId ?? ''} excludeId={member.id} onChange={(value) => setFields({ ...fields, motherId: value })} />
-          <button className="family-button family-button-primary" disabled={saving}>{saving ? 'Saving…' : 'Save parent links'}</button>
+          <button className="family-button family-button-primary" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save parent links'}</button>
         </form> : <Parents member={member} members={members} />}
         {error && <p className="family-error" role="alert">{error}</p>}
         <div className="family-relationship-group member-spouses"><h4><i className="bi bi-heart" aria-hidden="true" /> Spouses</h4><div>
           {editing === 'spouse' ? <form className="family-spouse-form" onSubmit={saveSpouse}>
             <ParentPicker label="Spouse" members={members} value={spouseId} excludeId={member.id} onChange={setSpouseId} />
-            <button className="family-button family-button-primary" disabled={saving || !spouseId}>{saving ? 'Saving…' : 'Add spouse relationship'}</button>
+            <button className="family-button family-button-primary" type="submit" disabled={saving || !spouseId}>{saving ? 'Saving…' : 'Add spouse relationship'}</button>
             <button className="family-text-button" type="button" onClick={() => setEditing('')}>Cancel</button>
           </form> : <>
             {spouses.length ? spouses.map((person) => <div className="family-spouse-item" key={person.id}>
@@ -566,7 +635,7 @@ function MemberCard({ member, generation, onOpen, onAddChild, highlighted, cardR
   return (
     <article className={`family-tree-card${highlighted ? ' is-highlighted' : ''}`} ref={cardRef} data-member-id={member.id}>
       <button className="family-tree-card-open" type="button" onClick={() => onOpen(member.id)} aria-label={`View details for ${member.name}`}>
-        {member.photo ? <img src={member.photo} alt="" /> : <span className="family-initials" aria-hidden="true">{initials(member.name)}</span>}
+        <MemberAvatar member={member} />
         <span className="family-card-copy">
           <strong>{member.name}</strong>
           <small>{genderLabel(member.gender)}{member.birthDate ? ` · ${member.birthDate.slice(0, 4)}` : ''}</small>
@@ -600,7 +669,6 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
   const [fullscreenError, setFullscreenError] = useState('');
   const [scale, setScale] = useState(1);
   const [pan, setPan] = useState({ x: 24, y: 24 });
-  const [viewportSize, setViewportSize] = useState({ width: 900, height: 600 });
   const [links, setLinks] = useState([]);
   const viewport = useRef(null);
   const stage = useRef(null);
@@ -610,6 +678,7 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
   const initialLayout = useRef(false);
   const members = family?.members ?? [];
   const generations = useMemo(() => generationsFor(members), [members]);
+  const groupedGenerations = useMemo(() => groupGenerations(generations), [generations]);
   const generationById = useMemo(
     () => new Map(generations.flatMap((row, index) => row.map((member) => [member.id, index + 1]))),
     [generations]
@@ -632,10 +701,9 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
         return memberSort.direction === 'asc' ? comparison : -comparison;
       });
   }, [genderFilter, generationById, memberSort, members, search]);
-  const maxRowSize = Math.max(1, ...generations.map((row) => row.length));
   const stageSize = {
-    width: Math.max(viewportSize.width - 48, maxRowSize * 244 + 64),
-    height: Math.max(280, generations.length * 250 + 70),
+    width: Math.max(320, ...groupedGenerations.map((row) => rowWidth(row) + 64)),
+    height: Math.max(280, generations.length * ROW_HEIGHT + 16),
   };
   const selectedMember = members.find((member) => member.id === selectedId);
   const memberPageCount = Math.max(1, Math.ceil(filteredMembers.length / 10));
@@ -681,7 +749,6 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
     const element = viewport.current;
     if (!element) return undefined;
     const measure = () => {
-      setViewportSize({ width: element.clientWidth, height: element.clientHeight });
       if (!listViewChosen.current) setListView(window.matchMedia('(max-width: 760px)').matches);
     };
     measure();
@@ -694,7 +761,7 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
     if (!family || listView || initialLayout.current || !viewport.current) return;
     initialLayout.current = true;
     const width = viewport.current.clientWidth;
-    const initialScale = Math.max(0.08, Math.min(1, (width - 48) / stageSize.width));
+    const initialScale = Math.max(0.58, Math.min(1, (width - 48) / stageSize.width));
     setScale(initialScale);
     setPan({ x: (width - stageSize.width * initialScale) / 2, y: 24 });
   }, [family, listView, stageSize.width]);
@@ -717,26 +784,7 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
         y: (rect.top + rect.height / 2 - stageRect.top) / scale,
       };
     };
-    const next = [];
-    for (const member of members) {
-      const child = point(member.id);
-      if (!child) continue;
-      for (const parentId of parentIds(member)) {
-        const parent = point(parentId);
-        if (!parent) continue;
-        const middle = (parent.bottom + child.top) / 2;
-        next.push({ type: 'parent', d: `M ${parent.x} ${parent.bottom} V ${middle} H ${child.x} V ${child.top}` });
-      }
-      for (const spouseId of spouseIdsOf(member)) {
-        if (member.id > spouseId) continue;
-        const spouse = point(spouseId);
-        if (!spouse) continue;
-        const from = child.x < spouse.x ? child.right : child.left;
-        const to = child.x < spouse.x ? spouse.left : spouse.right;
-        next.push({ type: 'spouse', d: `M ${from} ${child.y} C ${(child.x + spouse.x) / 2} ${child.y}, ${(child.x + spouse.x) / 2} ${spouse.y}, ${to} ${spouse.y}` });
-      }
-    }
-    setLinks(next);
+    setLinks(relationshipPaths(members, point));
   }, [family, listView, members, scale, view]);
 
   /* CHANGE #12 — drop `pan` from deps: links are in stage coordinates, so panning
@@ -920,6 +968,18 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
   const matches = search.trim()
     ? members.filter((member) => String(member.name ?? '').toLowerCase().includes(search.trim().toLowerCase()))
     : [];
+  const matchingIds = new Set(matches.map((member) => member.id));
+  const listGenerations = groupedGenerations.map((row) => search.trim()
+    ? row.map((group) => group.filter((member) => matchingIds.has(member.id))).filter((group) => group.length)
+    : row);
+  function renderCard(member, generation) {
+    return <MemberCard key={member.id} member={member} generation={generation}
+      onOpen={openDetails} onAddChild={openAdd} highlighted={highlightedId === member.id}
+      cardRef={(element) => {
+        if (element) cardRefs.current.set(member.id, element);
+        else cardRefs.current.delete(member.id);
+      }} />;
+  }
   return (
     <div className="family-manager">
       {view === 'family-tree' ? <>
@@ -955,10 +1015,17 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
             <button type="button" aria-pressed={listView} onClick={() => { listViewChosen.current = true; setListView(true); }}>List view</button>
           </div>
           {members.length === 0 ? <div className="family-empty"><h3>Your family tree is ready to grow.</h3><p>Add a member, with parents or without known parents.</p><button className="family-button family-button-primary" type="button" onClick={() => openAdd()}>Add first member</button></div> :
-            listView ? <div className="family-list-view">{members.filter((member) => !search || String(member.name ?? '').toLowerCase().includes(search.toLowerCase())).map((member) => <MemberCard key={member.id} member={member} generation={generationById.get(member.id)} onOpen={openDetails} onAddChild={openAdd} highlighted={highlightedId === member.id} cardRef={(element) => {
-              if (element) cardRefs.current.set(member.id, element);
-              else cardRefs.current.delete(member.id);
-            }} />)}</div> :
+            listView ? <div className="family-list-view">{listGenerations.map((row, index) => row.length > 0 &&
+              <section key={index} className="family-list-generation">
+                <h3 className="family-generation-label">Generation {index + 1}</h3>
+                <div className="family-list-groups">{row.map((group) =>
+                  <div key={group[0].id} className="family-list-group">
+                    {group.length > 1 && <span className="family-list-spouses">Spouses</span>}
+                    {group.map((member) => renderCard(member, index + 1))}
+                  </div>
+                )}</div>
+              </section>
+            )}</div> :
               <div className="family-tree-viewport" ref={viewport} role="region" tabIndex={0} onKeyDown={(event) => {
                 const step = event.shiftKey ? 80 : 35;
                 if (event.key === 'ArrowLeft') { event.preventDefault(); setPan((value) => ({ ...value, x: value.x + step })); }
@@ -971,13 +1038,12 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
                   <svg className="family-tree-links" width={stageSize.width} height={stageSize.height} aria-hidden="true">
                     {links.map((link, index) => <path key={`${link.type}-${index}`} className={`family-link-${link.type}`} d={link.d} />)}
                   </svg>
-                  {generations.map((row, index) => <section className="family-generation" key={index} style={{ top: 28 + index * 250, width: stageSize.width }}>
-                    <h3>Generation {index + 1}</h3>
+                  {groupedGenerations.map((row, index) => <section className="family-generation" key={index} style={{ top: 20 + index * ROW_HEIGHT, width: stageSize.width }}>
+                    <h3 className="family-generation-label" style={{ '--generation-label-inset': `${Math.max(26, (12 - pan.x) / scale)}px` }}>Generation {index + 1}</h3>
                     <div className="family-generation-members">
-                      {row.map((member) => <MemberCard key={member.id} member={member} generation={index + 1} onOpen={openDetails} onAddChild={openAdd} highlighted={highlightedId === member.id} cardRef={(element) => {
-                        if (element) cardRefs.current.set(member.id, element);
-                        else cardRefs.current.delete(member.id);
-                      }} />)}
+                      {row.map((group) => <div className="family-spouse-group" key={group[0].id} data-paired={group.length > 1}>
+                        {group.map((member) => renderCard(member, index + 1))}
+                      </div>)}
                     </div>
                   </section>)}
                 </div>
@@ -1021,7 +1087,7 @@ export default function FamilyManager({ view, selectedId, onSelectMember, onNavi
                   const spouses = members.filter((person) => member.spouseIds?.includes(person.id)).map((person) => person.name);
                   return <tr key={member.id}>
                     <td><button className="family-member-table-person" type="button" onClick={() => onNavigate('members', member.id)}>
-                      {member.photo ? <img src={member.photo} alt="" /> : <span aria-hidden="true">{initials(member.name)}</span>}
+                      <MemberAvatar member={member} />
                       <strong>{member.name}</strong>
                     </button></td>
                     <td>{genderLabel(member.gender)}</td><td>{member.birthDate || 'Not recorded'}</td>

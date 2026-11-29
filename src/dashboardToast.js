@@ -1,6 +1,7 @@
 import Swal from 'sweetalert2';
 import 'sweetalert2/dist/sweetalert2.min.css';
 import './dashboard-alerts.css';
+import { notificationStyles, playNotificationSound } from './dashboardSound.js';
 
 let alertCount = 0;
 let previousInert = false;
@@ -43,18 +44,28 @@ const toast = Swal.mixin({
   customClass: { popup: 'dashboard-toast-popup' },
 });
 
-export function showDashboardToast(icon, title) {
+export function showDashboardToast(icon, title, { kind = icon === 'success' ? 'save' : icon === 'info' ? 'info' : 'warning', record = true, timer = 3000, sound = kind } = {}) {
+  const { icon: symbol } = notificationStyles[kind];
   const text = icon === 'success'
     ? `Saved at ${new Date().toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`
     : undefined;
-  return toast.fire({ icon, title, ...(text ? { text } : {}), ...layerLifecycle() });
+  playNotificationSound(sound);
+  if (record) window.dispatchEvent(new CustomEvent('dashboard-notification', { detail: { kind, title } }));
+  return toast.fire({
+    icon, timer, titleText: title, ...(text ? { text } : {}),
+    iconHtml: `<i class="bi bi-${symbol}" aria-hidden="true"></i>`,
+    customClass: { popup: `dashboard-toast-popup notice-${kind}` },
+    ...layerLifecycle(),
+  });
 }
 
-export async function confirmDashboardAction(message) {
+export async function confirmDashboardAction(message, { title = 'Confirm change', label = 'Confirm', color = '#087f42', detailsClass } = {}) {
+  playNotificationSound('warning');
   const result = await Swal.fire({
-    title: 'Confirm change', text: message, icon: 'warning',
-    showCancelButton: true, confirmButtonText: 'Confirm', cancelButtonText: 'Cancel',
-    confirmButtonColor: '#087f42', focusCancel: true,
+    title, text: message, icon: 'warning',
+    showCancelButton: true, confirmButtonText: label, cancelButtonText: 'Cancel',
+    confirmButtonColor: color, focusCancel: true,
+    customClass: { popup: 'dashboard-confirm-popup notice-warning', ...(detailsClass ? { htmlContainer: detailsClass } : {}) },
     ...layerLifecycle(),
   });
   return result.isConfirmed;

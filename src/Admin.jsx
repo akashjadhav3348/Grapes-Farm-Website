@@ -1,19 +1,33 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import AdminLayout from './AdminLayout.jsx';
 import CropCreate from './CropCreate.jsx';
+import EditorIntro from './EditorIntro.jsx';
+import { HomepageNoticeEditor } from './HomepageNotice.jsx';
+import { RichDescription, RichTextEditor } from './RichText.jsx';
+import SaveDestinations from './SaveDestinations.jsx';
+import GalleryLibrary, { GalleryUpload } from './GalleryLibrary.jsx';
+import { preparePublication, publishToGitHub, publishingTarget } from './githubPublish.js';
+import { saveProjectFolder } from './projectFolderSave.js';
 import { readMedia, videoTypes } from './mediaUpload.js';
+import { planMediaDeletion } from './mediaReferences.js';
 import { familyData } from './localFamily.js';
 import { FarmRegister } from './FarmRegister.jsx';
 import NetlifyActivity from './NetlifyActivity.jsx';
-import AdminOverview, { PhotoDialog, TeamDirectory } from './AdminOverview.jsx';
+import { deploymentSaveStatus, useNetlifyAlerts } from './netlifyAlerts.js';
+import AdminOverview, { TeamDirectory } from './AdminOverview.jsx';
 import { useWorkspace, WorkspacePage } from './AdminWorkspace.jsx';
+import { InquiryInbox, TeamAccounts } from './WorkspaceAccounts.jsx';
 import FamilyManager, { generationsFor } from './FamilyManager.jsx';
 import { dashboardText } from './dashboardText.js';
 import { showDashboardToast, confirmDashboardAction } from './dashboardToast.js';
+import { playNotificationSound } from './dashboardSound.js';
 import {
-  browserChannel, browserContent, browserContentSavedAt, contentFile, familyNames,
-  initialContent, parseContent, photoTypes,
+  browserChannel, browserContent, browserContentSavedAt, browserSaveFolder, contentFile,
+  initialContent, parseContent, photoTypes, photoSource,
 } from './content.js';
+import './homepage-editor.css';
+const mediaDeleteToast = { timer: 1000 };
+const mediaTrashToast = { ...mediaDeleteToast, kind: 'delete', sound: 'trash' };
 
 const input = 'w-full min-w-0 rounded-xl border border-emerald-900/15 bg-white px-3 py-2.5 text-sm';
 const action = 'inline-flex min-h-11 items-center justify-center rounded-xl border border-emerald-900/15 bg-white px-3 py-2 text-sm font-bold hover:bg-emerald-50';
@@ -37,9 +51,9 @@ const sections = [
   ['overview', 'Overview'], ['hero', 'Homepage'], ['farm', 'Farm'],
   ['crops', 'Crops'], ['gallery', 'Gallery'], ['family-tree', 'Family tree'],
   ['members', 'Members'], ['team', 'Team directory'], ['tasks', 'Tasks & calendar'],
-  ['notifications', 'Notifications'], ['activity', 'Netlify activity'],
+  ['notifications', 'Notifications'], ['inquiries', 'Inquiries'], ['activity', 'Netlify activity'],
   ['profile', 'My profile'], ['settings', 'Settings'],
-  ['family', 'Family'], ['visit', 'Contact'],
+  ['visit', 'Contact'],
 ];
 
 /* CHANGE #1 — expanded so every section is deep-linkable */
@@ -51,27 +65,29 @@ const ROUTES = {
   settings: '/admin/settings',
   tasks: '/admin/tasks',
   notifications: '/admin/notifications',
+  inquiries: '/admin/inquiries',
   team: '/admin/team',
   activity: '/admin/activity',
   hero: '/admin/hero',
   farm: '/admin/farm',
   crops: '/admin/crops',
   gallery: '/admin/gallery',
-  family: '/admin/family',
   visit: '/admin/visit',
 };
 
 function sectionFromLocation() {
   const path = window.location.pathname.replace(/\/$/, '') || '/admin';
+  if (path === '/admin/family') return 'family-tree';
   const match = Object.entries(ROUTES).find(([, value]) => value === path);
   return match ? match[0] : 'overview';
 }
 
-function Field({ label, value, onChange, multiline = false, className = '', required = false, type = 'text' }) {
+function Field({ label, value, onChange, multiline = false, className = '', required = false, type = 'text', icon }) {
   const Element = multiline ? 'textarea' : 'input';
+  const symbol = icon ?? (multiline ? 'card-text' : type === 'number' ? 'hash' : 'type');
   return (
-    <label className={`grid min-w-0 gap-1.5 text-sm font-bold ${className}`}>
-      {label}
+    <label className={`editor-icon-field grid min-w-0 gap-1.5 text-sm font-bold ${className}`}>
+      <span className="editor-field-label"><i className={`bi bi-${symbol}`} aria-hidden="true" />{label}</span>
       <Element
         className={input}
         rows={multiline ? 3 : undefined}
@@ -92,7 +108,8 @@ function Field({ label, value, onChange, multiline = false, className = '', requ
 
 function Upload({ onUpload, multiple = false, label = 'फोटो बदला', allowVideo = false }) {
   return (
-    <label className={`${action} cursor-pointer focus-within:outline-2`}>
+    <label className={`${action} dashboard-upload-action cursor-pointer focus-within:outline-2`}>
+      <i className="bi bi-cloud-arrow-up" aria-hidden="true" />
       {label}
       <input
         type="file"
@@ -106,15 +123,6 @@ function Upload({ onUpload, multiple = false, label = 'फोटो बदला
         }}
       />
     </label>
-  );
-}
-
-function Photo({ src, onUpload, label, alt = '' }) {
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <PhotoDialog src={src} alt={alt} />
-      <Upload label={label} onUpload={onUpload} />
-    </div>
   );
 }
 
@@ -220,6 +228,10 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
     () => new URLSearchParams(window.location.search).get('member') || ''
   );
   const workspace = useWorkspace();
+  const deviceWorkspace = user?.role !== 'admin';
+  const [netlifyAlert, dismissNetlifyAlert, netlifyDeployment] = useNetlifyAlerts(!deviceWorkspace);
+  const accountOwner = user?.id === 'owner';
+  const dashboardName = !deviceWorkspace && !accountOwner ? user.name : workspace.data.profile.name;
   const [navSearch, setNavSearch] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -229,6 +241,11 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
   const [busy, setBusy] = useState(false);
   const [savedAt, setSavedAt] = useState('');
   const [folder, setFolder] = useState(null);
+  const [githubConnected, setGitHubConnected] = useState(false);
+  const [saveResults, setSaveResults] = useState(null);
+  const githubToken = useRef('');
+  const saving = useRef(false);
+  const publishedSave = useRef(null);
   const [galleryIndex, setGalleryIndex] = useState(0);
 
   /* CHANGE #2 — safe clamp: -1 only when gallery is empty, and group is checked */
@@ -258,7 +275,7 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
   useEffect(() => {
     if (new URLSearchParams(location.search).get('action') !== 'add') return;
     const target = section === 'crops' ? '#create-crop input'
-      : section === 'gallery' ? '#gallery-upload input'
+      : section === 'gallery' ? '#gallery-upload button'
       : section === 'tasks' ? '.task-form input'
       : section === 'farm' ? '.farm-register input' : '';
     if (!target) return;
@@ -269,9 +286,13 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
 
   useEffect(() => {
     function syncRoute() {
+      if (window.location.pathname.replace(/\/$/, '') === '/admin/family') {
+        window.history.replaceState(window.history.state, '', ROUTES['family-tree']);
+      }
       setSection(sectionFromLocation());
       setSelectedMemberId(new URLSearchParams(window.location.search).get('member') || '');
     }
+    syncRoute();
     window.addEventListener('popstate', syncRoute);
     return () => window.removeEventListener('popstate', syncRoute);
   }, []);
@@ -286,6 +307,14 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
     return () => {
       active = false;
     };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    browserSaveFolder().then((handle) => {
+      if (active && handle) setFolder(handle);
+    }).catch(() => {});
+    return () => { active = false; };
   }, []);
 
   async function perform(callback) {
@@ -304,12 +333,22 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
   }
 
   function upload(files, update) {
-    return perform(async () => update(await Promise.all(files.map(toDataURL))));
+    return perform(async () => {
+      update(await Promise.all(files.map(toDataURL)));
+      playNotificationSound('upload');
+    });
   }
 
   function validatedContent() {
+    for (const editor of document.querySelectorAll('.admin-page-content [data-rich-required]')) {
+      if (!editor.textContent.trim()) {
+        editor.focus();
+        throw new Error('Complete the highlighted description before saving.');
+      }
+    }
     const controls = document.querySelectorAll('.admin-page-content > fieldset input, .admin-page-content > fieldset textarea');
     for (const control of controls) {
+      if (control.closest('.dashboard-entry-form,.save-destinations-dialog')) continue;
       if (!control.reportValidity()) throw new Error('Complete the highlighted field before saving.');
     }
     if (content.crops.some(crop => !crop.name.trim())) throw new Error('Every crop needs a name.');
@@ -317,9 +356,9 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
     return parseContent(content);
   }
 
-  async function storeInBrowser() {
+  async function storeInBrowser(next = validatedContent()) {
     const timestamp = new Date().toISOString();
-    await browserContent(validatedContent(), timestamp);
+    await browserContent(next, timestamp);
     setSavedAt(timestamp);
     if ('BroadcastChannel' in window) {
       const channel = new BroadcastChannel(browserChannel);
@@ -328,38 +367,142 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
     }
   }
 
-  async function save() {
+  async function forceDeleteMedia(items, groupId, sync = false) {
+    let removed = false;
+    let nextDraft;
     const result = await perform(async () => {
-      await storeInBrowser();
-      setStatus('या ब्राउझरमध्ये बदल सेव्ह झाले.');
+      const { references, next } = await planMediaDeletion(content, items);
+      const warning = [
+        'These references will be removed:',
+        ...references.map((location) => '• ' + location),
+        '',
+        'Save with GitHub and your project folder connected to remove these files from the project and the next Netlify deploy.',
+      ].join('\n');
+      if (!sync || references.length > 1) {
+        const confirmed = await confirmDashboardAction(warning, {
+          title: 'Force delete media?', label: 'Force delete', color: '#a52a31', detailsClass: 'media-delete-references',
+        });
+        if (!confirmed) return;
+      }
+      if (groupId) next.gallery = next.gallery.filter((entry) => entry.id !== groupId);
+      if (sync) {
+        nextDraft = parseContent(next);
+        return;
+      }
+      await storeInBrowser(parseContent(next));
+      onChange(next);
+      setStatus('Media deleted from this draft. Use Save to sync the deletion.');
+      removed = true;
     });
-    if (result !== null) {
-      void showDashboardToast(result ? 'success' : 'error', result ? 'Changes saved' : 'Unable to save changes');
-    }
-    return result;
+    if (nextDraft) await save({ deletion: nextDraft });
+    else if (removed) void showDashboardToast('success', 'Media removed from this draft', mediaTrashToast);
+    else if (result === false) void showDashboardToast('error', 'Unable to delete media', mediaDeleteToast);
   }
 
-  async function saveFolder() {
-    const result = await perform(async () => {
-      const data = JSON.stringify(validatedContent(), null, 2);
-      const directory = folder ?? await window.showDirectoryPicker({ mode: 'readwrite', id: 'aishwary-content' });
-      const file = await directory.getFileHandle(contentFile, { create: true });
-      const writer = await file.createWritable();
-      try {
-        await writer.write(data);
-        await writer.close();
-      } catch (error) {
-        await writer.abort().catch(() => {});
-        throw error;
-      }
-      setFolder(directory);
-      await storeInBrowser();
-      setStatus(`${directory.name}/${contentFile} was saved. Uploaded photos are stored in the same file.`);
-    });
-    if (result !== null) {
-      void showDashboardToast(result ? 'success' : 'error', result ? 'Folder saved' : 'Unable to save folder');
+  async function save({ deletion } = {}) {
+    if (saving.current) return;
+    let draft;
+    try {
+      draft = deletion ?? validatedContent();
+    } catch (error) {
+      setSaveResults(null);
+      setStatus(error.message);
+      void showDashboardToast('error', 'Unable to save changes');
+      return;
     }
-    return result;
+    saving.current = true;
+    const token = githubToken.current;
+    const publicFolder = folder?.publicFolder ?? folder;
+    const permission = publicFolder ? (async () => {
+      try {
+        const access = { mode: 'readwrite' };
+        const handle = folder.projectRoot ?? publicFolder;
+        return await (deletion ? handle.queryPermission?.(access) ?? 'granted' : handle.requestPermission?.(access) ?? 'granted');
+      }
+      catch { return 'denied'; }
+    })() : null;
+    const results = {
+      browser: 'Saving…',
+      github: token ? 'Waiting…' : 'Connect GitHub to publish',
+      folder: folder ? 'Waiting…' : 'Choose a project folder to update its files',
+    };
+    setSaveResults({ ...results });
+    await perform(async () => {
+      const alreadyPublished = publishedSave.current?.draft === draft ? publishedSave.current : null;
+      let prepared = alreadyPublished?.prepared;
+      let publication = alreadyPublished?.publication;
+      let folderSaved = false;
+      let pendingRemovals = [];
+      let partial = false;
+      try {
+        await storeInBrowser(draft);
+        results.browser = 'Saved';
+        if (deletion) onChange(draft);
+      } catch {
+        results.browser = 'Could not write browser storage';
+        partial = true;
+      }
+      setSaveResults({ ...results });
+
+      if ((token || folder) && !prepared) {
+        try {
+          prepared = await preparePublication(draft);
+        } catch (error) {
+          if (token) results.github = error.message;
+          if (folder) results.folder = error.message;
+          partial = true;
+        }
+      }
+      if (token && prepared) {
+        try {
+          publication ??= await publishToGitHub(draft, token, (message) => setSaveResults({ ...results, github: message }), prepared);
+          results.github = 'Committed. Netlify updates after its production deploy succeeds.';
+          results.commit = publication.sha;
+        } catch (error) {
+          results.github = error.message;
+          partial = true;
+        }
+      }
+      if (folder && prepared) {
+        try {
+          if (await permission !== 'granted') throw new Error('Write access was declined. Allow access and save again.');
+          pendingRemovals = await saveProjectFolder(publicFolder, prepared, draft, publication, folder.projectRoot);
+          folderSaved = pendingRemovals.length === 0;
+          results.folder = folderSaved ? publicFolder.name + '/content.json and media saved' : 'Content saved. Some old media files could not be removed. Save again to retry.';
+          partial ||= !folderSaved;
+        } catch (error) {
+          results.folder = error.message;
+          partial = true;
+        }
+      }
+      if (publication || pendingRemovals.length) {
+        const next = { ...draft, ...(publication && { publicationId: publication.publicationId }) };
+        if (publication && folderSaved) delete next.deletedMedia;
+        else if (pendingRemovals.length) next.deletedMedia = [...new Set([...(draft.deletedMedia ?? []), ...pendingRemovals])];
+        if (publication) publishedSave.current = { draft: next, prepared, publication };
+        onChange(next);
+        try {
+          await storeInBrowser(next);
+          results.browser = 'Saved';
+        } catch {
+          results.browser = 'Could not save the sync status in browser storage';
+          partial = true;
+        }
+      }
+      setSaveResults({ ...results });
+      const pending = deletion && (!token || !folder);
+      setStatus(partial ? 'Some destinations need attention.' : pending ? 'Connect the remaining destinations and save to finish removal.' : '');
+      const title = partial ? 'Review save results' : deletion ? 'Media removed' : 'Changes saved';
+      const toastOptions = deletion ? (partial && results.browser !== 'Saved' ? mediaDeleteToast : mediaTrashToast) : undefined;
+      void showDashboardToast(partial ? 'warning' : 'success', title, toastOptions);
+    }).finally(() => {
+      saving.current = false;
+    });
+  }
+
+  function connectGitHub(token) {
+    githubToken.current = token;
+    setGitHubConnected(Boolean(token));
   }
 
   async function exportFile() {
@@ -403,20 +546,41 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
     ...current,
     gallery: replaceAt(current.gallery, index, update(current.gallery[index])),
   }));
-  const editItem = (index, values) => editGroup(groupIndex, (current) => ({
+  const editItem = (galleryGroupIndex, index, values) => editGroup(galleryGroupIndex, (current) => ({
     ...current,
     items: replaceAt(current.items, index, { ...current.items[index], ...values }),
   }));
 
+  function moveGalleryItem(galleryGroupIndex, index, step) {
+    editGroup(galleryGroupIndex, (current) => {
+      const items = [...current.items];
+      [items[index], items[index + step]] = [items[index + step], items[index]];
+      return { ...current, items };
+    });
+  }
+
+  function addGalleryMedia(files) {
+    return perform(async () => {
+      const uploadedAt = Date.now();
+      const items = await Promise.all(files.map(async (file) => ({
+        id: crypto.randomUUID(), src: await readMedia(file, true),
+        thumb: '', caption: '', filename: file.name, uploadedAt, video: videoTypes.includes(file.type),
+      })));
+      if (group) editGroup(groupIndex, (current) => ({ ...current, items: [...current.items, ...items] }));
+      else set('gallery', [{ id: crypto.randomUUID(), label: 'Farm media', description: '', items }]);
+      playNotificationSound('upload');
+    });
+  }
+
   const fields = {
     hero: [
-      ['eyebrow', 'वरची ओळ'], ['title', 'मुख्य शीर्षक'], ['accent', 'ठळक शब्द'],
-      ['description', 'वर्णन'], ['caption', 'फोटोखालील मजकूर'],
+      ['eyebrow', 'वरची ओळ', 'tag'], ['title', 'मुख्य शीर्षक', 'type-h1'], ['accent', 'ठळक शब्द', 'stars'],
+      ['description', 'वर्णन'], ['caption', 'फोटोखालील मजकूर', 'image-alt'],
     ],
-    farm: [['title', 'शीर्षक'], ['description', 'शेतीची माहिती']],
+    farm: [['title', 'शीर्षक', 'type-h1'], ['description', 'शेतीची माहिती']],
     visit: [
-      ['title', 'शीर्षक'], ['address', 'पत्ता'],
-      ['description', 'भेटीची माहिती'], ['security', 'सुरक्षा माहिती'],
+      ['title', 'शीर्षक', 'type-h1'], ['address', 'पत्ता', 'geo-alt'],
+      ['description', 'भेटीची माहिती'], ['security', 'सुरक्षा माहिती', 'shield-check'],
     ],
   };
 
@@ -447,6 +611,8 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
 
   /* CHANGE #5 — sidebar filter also matches the raw label */
   const visibleSections = sections.filter(([id, label]) => {
+    if (id === 'team' && !deviceWorkspace && !accountOwner) return false;
+    if (id === 'inquiries' && deviceWorkspace) return false;
     const needle = navSearch.trim().toLowerCase();
     if (!needle) return true;
     return (
@@ -463,12 +629,14 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
       lang={lang} theme={theme} section={section} menuOpen={menuOpen} setMenuOpen={setMenuOpen}
       sidebarCollapsed={sidebarCollapsed} setSidebarCollapsed={setSidebarCollapsed}
       sections={visibleSections} navigate={navigate} search={navSearch} setSearch={setNavSearch}
-      unreadCount={unreadCount} toggleTheme={toggleTheme} profileName={workspace.data.profile.name}
+      unreadCount={unreadCount} toggleTheme={toggleTheme} profileName={dashboardName}
+      netlifyAlert={netlifyAlert} dismissNetlifyAlert={dismissNetlifyAlert}
+      profilePhoto={accountOwner || deviceWorkspace ? workspace.data.profile.photo : ''}
       onLogout={onLogout} logoutError={logoutError} themeWarning={themeWarning} title={headerTitle}
-      metrics={metrics} showMetrics={!['overview', 'family-tree', 'members', 'settings', 'profile'].includes(section)} t={t}
+      metrics={metrics} showMetrics={!['overview', 'hero', 'family-tree', 'members', 'settings', 'profile', 'tasks','farm','crops','gallery','team','notifications','inquiries'].includes(section)} t={t}
     >
           {['profile', 'tasks', 'notifications', 'settings'].includes(section) ? (
-            <WorkspacePage key={section} section={section} workspace={workspace} />
+            <WorkspacePage key={section} section={section} workspace={workspace} navigate={navigate} />
           ) : ['family-tree', 'members'].includes(section) ? (
             <FamilyManager
               view={section}
@@ -482,43 +650,66 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
               navigate={navigate}
               tasks={workspace.data.tasks}
               notifications={workspace.data.notifications}
-              profileName={workspace.data.profile.name}
+              profileName={dashboardName}
               lang={lang}
             />
           ) : section === 'team' ? (
-            <TeamDirectory />
+            deviceWorkspace ? <TeamDirectory /> : accountOwner ? <TeamAccounts /> : <p role="status">Team accounts are managed by the owner.</p>
+          ) : section === 'inquiries' ? (
+            deviceWorkspace ? <p role="status">Sign in with an administrator account to open the inquiry inbox.</p> : <InquiryInbox />
           ) : section === 'activity' ? (
             <NetlifyActivity lang={lang} />
           ) : (
             <>
               {/* CHANGE #8 — disabled:opacity-60 (opacity-65 is not a default Tailwind step) */}
               <fieldset disabled={!ready || busy} className="m-0 min-w-0 border-0 p-0 disabled:opacity-60">
-                <div className={`${card} grid min-w-0 gap-4 ${section === 'hero' ? 'homepage-editor-form' : ''}`}>
-                  <h2 className="text-xl font-bold text-slate-900">{sectionTitle}</h2>
-                  {fields[section]?.map(([key, label]) => (
+                <div key={section} className={`${card} content-editor-form grid min-w-0 gap-4 ${section === 'hero' ? 'homepage-editor-form' : ['farm','crops','gallery'].includes(section) ? 'editor-page' : ''}`}>
+                  {section === 'hero' ? <>
+                    <section className="homepage-draft homepage-field-span-all" aria-labelledby="homepage-preview-title">
+                      <div className="homepage-draft-photo">
+                        {content.hero.image ? <img src={photoSource(content.hero.image)} alt={content.hero.caption || 'Homepage photo'} /> : <p className="editor-empty">No homepage photo</p>}
+                        {content.hero.image && content.hero.caption && <span>{content.hero.caption}</span>}
+                      </div>
+                      <div className="homepage-draft-copy">
+                        <h2 id="homepage-preview-title"><i className="bi bi-eye" aria-hidden="true" /> Live draft preview</h2>
+                        {content.hero.eyebrow && <p className="homepage-draft-eyebrow">{content.hero.eyebrow}</p>}
+                        <p className="homepage-draft-title">{content.hero.title} <em>{content.hero.accent}</em></p>
+                        <RichDescription className="homepage-draft-description" value={content.hero.description} />
+                        <Upload label={t('फोटो बदला')} onUpload={files => upload(files, ([image]) => field('hero', 'image', image))} />
+                        {content.hero.image && <button className={`${action} text-rose-800`} type="button" onClick={() => forceDeleteMedia([{ src: content.hero.image }])}>Force delete photo</button>}
+                      </div>
+                    </section>
+                    <h3 className="homepage-editor-heading homepage-field-span-all"><i className="bi bi-pencil-square" aria-hidden="true" /> Hero text</h3>
+                  </> : section === 'farm' ? <EditorIntro title="Farm details" icon="flower1">{content.farm.varieties.filter(value=>value.trim()).length} grape varieties · {1+(content.additionalFarms?.length ?? 0)} farm profiles</EditorIntro>
+                    : section === 'crops' ? <EditorIntro title="Crop catalog" icon="basket2" tone="amber">{content.crops.length} crops · {content.crops.filter(crop=>crop.visible!==false).length} visible on the website</EditorIntro>
+                    : section === 'gallery' ? null
+                    : <h2 className="text-xl font-bold text-slate-900">{sectionTitle}</h2>}
+                  {section === 'farm' && <section className="farm-editor-photo">
+                    {content.farm.image ? <img src={photoSource(content.farm.image)} alt={content.farm.title || 'Farm photo'} /> : <p className="editor-empty">No farm cover photo</p>}
+                    <div><h3>Farm cover photo</h3><Upload label={t('फोटो बदला')} onUpload={files=>upload(files,([image])=>field('farm','image',image))}/>
+                      {content.farm.image && <button className={`${action} text-rose-800`} type="button" onClick={() => forceDeleteMedia([{ src: content.farm.image }])}>Force delete photo</button>}
+                    </div>
+                  </section>}
+                  {fields[section]?.map(([key, label, icon]) => key === 'description' ? (
+                    <RichTextEditor key={key} label={t(label)} value={content[section][key]} required
+                      disabled={!ready || busy} className={section === 'hero' ? 'homepage-field-span-all' : ''}
+                      onChange={(value) => field(section, key, value)} />
+                  ) : (
                     <Field
                       key={key}
                       label={t(label)}
+                      icon={icon}
                       value={content[section][key]}
-                      multiline={key === 'description'}
-                      required={['title','description','address'].includes(key)}
-                      className={section === 'hero' && key === 'description' ? 'homepage-field-span-all' : ''}
+                      required={['title','address'].includes(key)}
+                      className={section === 'hero' && key === 'caption' ? 'homepage-field-span-all' : ''}
                       onChange={(value) => field(section, key, value)}
                     />
                   ))}
 
-                  {(section === 'hero' || section === 'farm') && (
-                    <div className={section === 'hero' ? 'homepage-photo-field homepage-field-span-all' : ''}>
-                      <Photo
-                        label={t('फोटो बदला')}
-                        src={content[section].image}
-                        onUpload={(files) => upload(files, ([image]) => field(section, 'image', image))}
-                      />
-                    </div>
-                  )}
-
                   {section === 'hero' && (
-                    <div className="homepage-field-span-all grid gap-3 sm:grid-cols-3">
+                    <section className="homepage-acreage homepage-field-span-all">
+                      <h3 className="homepage-editor-heading"><i className="bi bi-rulers" aria-hidden="true" /> Farm acreage</h3>
+                      <div className="grid gap-3 sm:grid-cols-3">
                       {['एकूण एकर', 'द्राक्षबाग', 'इतर पिके'].map((label, index) => (
                         <Field
                           key={label}
@@ -529,8 +720,11 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
                           onChange={(value) => field('hero', 'acres', replaceAt(content.hero.acres, index, value))}
                         />
                       ))}
-                    </div>
+                      </div>
+                    </section>
                   )}
+
+                  {section === 'hero' && <HomepageNoticeEditor value={content.homepageNotice} onChange={(notice) => set('homepageNotice', notice)} />}
 
                   {section === 'farm' && <FarmRegister content={content} change={farms => set('additionalFarms', farms)} />}
                   {section === 'farm' && (
@@ -551,29 +745,6 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
                     />
                   )}
 
-                  {section === 'family' && (
-                    <>
-                      <Field
-                        label={t('वंशवृक्षाचे शीर्षक')}
-                        value={content.familyTitle}
-                        onChange={(value) => set('familyTitle', value)}
-                      />
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        {familyNames.map((name) => (
-                          <Field
-                            key={name}
-                            label={name}
-                            value={content.familyLabels[name] ?? name}
-                            onChange={(label) => onChange((current) => ({
-                              ...current,
-                              familyLabels: { ...current.familyLabels, [name]: label },
-                            }))}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
-
                   {section === 'crops' && (
                     <>
                       <CropCreate onCreate={crop => onChange(current => ({...current,crops:[...current.crops,crop]}))} />
@@ -582,14 +753,17 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
                         value={content.cropTitle}
                         onChange={(value) => set('cropTitle', value)}
                       />
-                      <div className="grid gap-3 xl:grid-cols-2">
+                      <h3 className="editor-group-title">Existing crops</h3>
+                      {!content.crops.length && <p className="editor-empty">Add a crop to start your catalog.</p>}
+                      <div className="editor-record-grid">
                         {content.crops.map((crop, index) => (
-                          <div className={`${card} grid gap-3`} key={crop.id}>
+                          <div className="editor-record" key={crop.id}>
+                            <h4><i className="bi bi-flower2" aria-hidden="true" /> {crop.name || 'New crop'}</h4>
                             <Field required label={t('पिकाचे नाव')} value={crop.name} onChange={(name) => editCrop(index, { name })} />
                             <Field label={t('English name')} value={crop.english} onChange={(english) => editCrop(index, { english })} />
                             <Field label="Growing season" value={crop.season || ''} onChange={season => editCrop(index, { season })} />
                             <label><input type="checkbox" checked={crop.visible !== false} onChange={e => editCrop(index,{visible:e.target.checked})}/> Show crop on website</label>
-                            <Field label={t('वर्णन')} multiline value={crop.description} onChange={(description) => editCrop(index, { description })} />
+                            <RichTextEditor label={t('वर्णन')} value={crop.description} disabled={!ready || busy} onChange={(description) => editCrop(index, { description })} />
                             <Remove
                               label={t('पीक काढा')}
                               onClick={() => set('crops', content.crops.filter((item) => item.id !== crop.id))}
@@ -602,17 +776,26 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
 
                   {section === 'gallery' && (
                     <>
+                      <GalleryLibrary groups={content.gallery} onItemChange={editItem}
+                        onMove={moveGalleryItem} onDelete={(item) => forceDeleteMedia([item], undefined, true)}
+                        onReplace={(target, index, file) => upload([file], ([src]) => editItem(target, index, { src, thumb: '' }))}
+                        upload={<GalleryUpload groups={content.gallery} groupIndex={groupIndex}
+                          onGroupChange={setGalleryIndex} onUpload={addGalleryMedia} />} />
+                      <details className="gallery-settings">
+                        <summary><i className="bi bi-sliders" aria-hidden="true" /> Gallery and group settings</summary>
                       <Field
                         label={t('गॅलरी शीर्षक')}
                         value={content.galleryTitle}
                         onChange={(value) => set('galleryTitle', value)}
                       />
-                      <Field
+                      <RichTextEditor
                         label={t('गॅलरी वर्णन')}
+                        disabled={!ready || busy}
                         value={content.galleryDescription}
                         onChange={(value) => set('galleryDescription', value)}
                       />
-                      <div className="flex flex-wrap gap-2">
+                      <h3 className="editor-group-title">Gallery groups</h3>
+                      <div className="editor-control-bar">
                         <label className="grid min-w-40 flex-1 gap-1 text-sm font-bold">
                           {t('फोटो गट')}
                           <select
@@ -640,7 +823,7 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
                             setGalleryIndex(content.gallery.length);
                           }}
                         >
-                          {t('गट जोडा')}
+                          <i className="bi bi-plus-circle" aria-hidden="true" /> {t('गट जोडा')}
                         </button>
                       </div>
 
@@ -652,76 +835,27 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
                             value={group.label}
                             onChange={(label) => editGroup(groupIndex, (current) => ({ ...current, label }))}
                           />
-                          <Field
+                          <RichTextEditor
                             label={t('गटाचे वर्णन')}
+                            disabled={!ready || busy}
                             value={group.description}
                             onChange={(description) => editGroup(groupIndex, (current) => ({ ...current, description }))}
                           />
-                          <div className="flex flex-wrap gap-2">
-                            <span id="gallery-upload"><Upload
-                              multiple
-                              allowVideo
-                              label="Upload photos / videos"
-                              onUpload={files => perform(async () => {
-                                const media = await Promise.all(files.map(async file => ({
-                                  id: crypto.randomUUID(), src: await readMedia(file, true),
-                                  thumb:'', caption:file.name, video:videoTypes.includes(file.type),
-                                })));
-                                editGroup(groupIndex, (current) => ({
-                                ...current,
-                                items: [...current.items, ...media],
-                              }));
-                              })}
-                            /></span>
-                            <Remove
-                              label={t('गट काढा')}
-                              onClick={() => set('gallery', content.gallery.filter((item) => item.id !== group.id))}
-                            />
-                          </div>
-                          <div className="grid gap-2 sm:grid-cols-2">
-                            {group.items.map((item, index) => (
-                              <div className="grid gap-2 rounded-xl border border-emerald-900/10 p-2" key={item.id}>
-                                <label><input type="checkbox" checked={item.visible !== false} onChange={e => editItem(index,{visible:e.target.checked})}/> Show in public gallery</label>
-                                <div className="flex gap-2">{[-1,1].map(step => <button key={step} className={action} type="button" disabled={!group.items[index+step]} onClick={()=>editGroup(groupIndex,current=>{
-                                  const items = [...current.items];
-                                  [items[index],items[index+step]] = [items[index+step],items[index]];
-                                  return {...current,items};
-                                })}>{step<0?'Move earlier':'Move later'}</button>)}</div>
-                                {item.video ? (
-                                  <video src={item.src.startsWith('data:') ? item.src : `${import.meta.env.BASE_URL}assets/${item.src}`} controls preload="metadata" aria-label={item.caption || 'Video preview'} style={{width:'100%',maxHeight:220}} />
-                                ) : (
-                                  <Photo
-                                    label={t('फोटो बदला')}
-                                    src={item.thumb || item.src}
-                                    onUpload={(files) => upload(files, ([src]) => editItem(index, { src, thumb: '' }))}
-                                  />
-                                )}
-                                <Field
-                                  label={`${t('कॅप्शन')} · ${index + 1}`}
-                                  value={item.caption}
-                                  onChange={(caption) => editItem(index, { caption })}
-                                />
-                                <Remove
-                                  label={t('मीडिया काढा')}
-                                  onClick={() => editGroup(groupIndex, (current) => ({
-                                    ...current,
-                                    items: current.items.filter((entry) => entry.id !== item.id),
-                                  }))}
-                                />
-                              </div>
-                            ))}
-                          </div>
+                          {group.items.length ? <button className={`${action} text-rose-800`} type="button" onClick={() => forceDeleteMedia(group.items, group.id)}>Force delete group</button> : <Remove
+                            label={t('गट काढा')}
+                            onClick={() => set('gallery', content.gallery.filter((item) => item.id !== group.id))}
+                          />}
                         </>
                       )}
+                      </details>
                     </>
                   )}
 
                 <div className={`editor-save-panel mt-4 grid gap-3 ${section === 'hero' ? 'homepage-field-span-all' : ''}`}>
                   <div className="editor-save-actions flex flex-wrap gap-2">
-                    <button className={`${primary} editor-save-primary`} type="button" onClick={save}>{t('Save in browser')}</button>
-                    {'showDirectoryPicker' in window && (
-                      <button className={`${action} editor-save-secondary`} type="button" onClick={saveFolder}>{t('Save to folder')}</button>
-                    )}
+                    <button className={`${primary} editor-save-primary`} type="button" onClick={() => void save()}><i className="bi bi-check2-circle" aria-hidden="true" /> {busy ? 'Saving…' : 'Save'}</button>
+                    <SaveDestinations connected={githubConnected} connectGitHub={connectGitHub} folder={folder} setFolder={setFolder}
+                      onLoadLive={onChange} busy={busy} buttonClass={`${action} editor-save-secondary`} />
                     <button className={`${action} editor-save-secondary`} type="button" onClick={exportFile}>{t('Download JSON')}</button>
                     <label className={`${action} editor-save-secondary cursor-pointer focus-within:outline-2`}>
                       {t('Import JSON')}
@@ -746,9 +880,14 @@ export default function Admin({ content, onChange, ready, lang, user, onLogout, 
                       <time dateTime={savedAt}>{t('शेवटचे जतन')}: {formatSavedAt(savedAt, lang)}</time>
                     </p>
                   )}
-                  <p className="m-0 text-sm text-emerald-950/80">
-                    {t('फाइलमधले बदल वेबसाइटवर सर्वांना दाखवण्यासाठी content.json प्रोजेक्टच्या public फोल्डरमध्ये ठेवून साइट पुन्हा प्रकाशित करा.')}
-                  </p>
+                  {saveResults ? <dl className="dashboard-save-results" aria-label="Save results" aria-live="polite">
+                    <div><dt><i className="bi bi-check2-square" aria-hidden="true" /> Browser</dt><dd>{saveResults.browser}</dd></div>
+                    <div><dt><i className="bi bi-github" aria-hidden="true" /> GitHub</dt><dd>{saveResults.github}
+                      {saveResults.commit && <a href={`https://github.com/${publishingTarget.repository}/commit/${saveResults.commit}`} target="_blank" rel="noopener">View commit</a>}
+                    </dd></div>
+                    <div><dt><i className="bi bi-folder2-open" aria-hidden="true" /> Project folder</dt><dd>{saveResults.folder}</dd></div>
+                    <div><dt><i className="bi bi-cloud-arrow-up" aria-hidden="true" /> Netlify</dt><dd>{deploymentSaveStatus(saveResults.commit, netlifyDeployment)}</dd></div>
+                  </dl> : <p className="m-0 text-sm dashboard-save-caption">Save writes to this browser and any connected destinations.</p>}
                 </div>
                 </div>
               </fieldset>
