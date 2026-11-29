@@ -653,13 +653,6 @@
           "thumb": "",
           "caption": "",
           "video": true
-        },
-        {
-          "id": "32",
-          "src": "farm/32.mp4",
-          "thumb": "",
-          "caption": "",
-          "video": true
         }
       ]
     }
@@ -677,5 +670,5 @@
       "98229 80339"
     ]
   },
-  "publicationId": "f26ca803-fbbf-4b3c-8203-9be1ccadba6b"
+  "publicationId": "e0ce0c09-3209-4d0a-bd84-509e9810a158"
 }
